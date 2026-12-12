@@ -1,0 +1,596 @@
+<!doctype html>
+<html lang="th">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>EcoScan AI — เก็บขยะอัจฉริยะ ประเมินด้วย AI แลกคะแนนรักษ์โลก</title>
+
+    <!-- Fonts: Noto Sans Thai + Plus Jakarta Sans -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@300;400;500;600;700;800&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+
+    <!-- Tailwind CSS v4 (Pure HTML CDN) -->
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+
+    <!-- Lucide Icons (Pure HTML CDN) -->
+    <script src="https://unpkg.com/lucide@0.475.0/dist/umd/lucide.min.js"></script>
+
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+
+  <body class="min-h-screen bg-[#F4F9F6] pb-24 text-slate-900 antialiased selection:bg-emerald-200 selection:text-emerald-950 md:pb-12">
+    <!-- ==================== HEADER NAVBAR ==================== -->
+    <header class="sticky top-0 z-40 border-b border-emerald-900/10 bg-white/85 backdrop-blur-md">
+      <div class="mx-auto flex max-w-6xl items-center justify-between gap-2 px-4 py-3 sm:px-6">
+        <!-- Brand -->
+        <button
+          type="button"
+          data-nav-tab="scanner"
+          class="flex items-center gap-2.5 text-left transition hover:opacity-90"
+        >
+          <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 text-white shadow-sm shadow-emerald-600/25">
+            <i data-lucide="leaf" class="h-5 w-5"></i>
+          </div>
+          <div class="min-w-0">
+            <div class="flex items-center gap-1.5">
+              <span id="brand-site-name" class="truncate text-lg font-extrabold tracking-tight text-slate-900">EcoScan</span>
+              <span class="rounded-md bg-emerald-100 px-1.5 py-0.5 text-[11px] font-bold text-emerald-700">AI</span>
+            </div>
+            <p id="brand-site-tagline" class="hidden truncate text-[11px] font-medium text-slate-500 sm:block">
+              เก็บขยะประเมินแต้มด้วย Vision AI
+            </p>
+          </div>
+        </button>
+
+        <!-- Desktop Navigation Tabs -->
+        <nav class="hidden items-center gap-1 rounded-2xl bg-slate-100/90 p-1 lg:flex">
+          <button type="button" data-nav-tab="scanner" class="nav-btn flex items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-semibold transition-all xl:text-sm">
+            <i data-lucide="scan-line" class="h-4 w-4"></i>
+            <span>สแกนขยะ AI</span>
+          </button>
+          <button type="button" data-nav-tab="rewards" class="nav-btn relative flex items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-semibold transition-all xl:text-sm">
+            <i data-lucide="gift" class="h-4 w-4"></i>
+            <span>แลกของรางวัล</span>
+            <span id="desktop-voucher-badge" class="hidden h-5 min-w-5 items-center justify-center rounded-full bg-emerald-600 px-1 text-[10px] font-bold text-white">0</span>
+          </button>
+          <button type="button" data-nav-tab="dashboard" class="nav-btn flex items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-semibold transition-all xl:text-sm">
+            <i data-lucide="history" class="h-4 w-4"></i>
+            <span>ประวัติ &amp; สถิติ</span>
+          </button>
+          <button type="button" data-nav-tab="leaderboard" class="nav-btn flex items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-semibold transition-all xl:text-sm">
+            <i data-lucide="trophy" class="h-4 w-4"></i>
+            <span>อันดับ &amp; ภารกิจ</span>
+          </button>
+          <!-- Admin-only Tab -->
+          <button
+            type="button"
+            id="nav-admin-desktop"
+            data-nav-tab="admin"
+            class="nav-btn hidden items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-bold transition-all xl:text-sm"
+          >
+            <i data-lucide="shield" class="h-4 w-4"></i>
+            <span>หลังบ้าน Admin</span>
+          </button>
+        </nav>
+
+        <!-- Right Status & Auth Controls -->
+        <div class="flex items-center gap-2">
+          <!-- Points Pill (Visible when logged in) -->
+          <button
+            type="button"
+            id="nav-points-pill"
+            data-nav-tab="rewards"
+            class="flex items-center gap-1.5 rounded-full border border-amber-200/80 bg-gradient-to-r from-amber-50 to-yellow-50 px-3 py-1.5 text-sm font-bold text-amber-800 shadow-xs transition hover:border-amber-300"
+          >
+            <i data-lucide="coins" class="h-4 w-4 text-amber-500"></i>
+            <span id="nav-points-balance">0</span>
+            <span class="hidden text-xs font-medium text-amber-700/80 sm:inline">แต้ม</span>
+          </button>
+
+          <!-- Logged-out: Login Button -->
+          <button
+            type="button"
+            id="btn-open-auth"
+            class="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-3.5 py-2 text-xs font-extrabold text-white shadow-xs transition hover:bg-emerald-700"
+          >
+            <i data-lucide="log-in" class="h-4 w-4"></i>
+            <span>เข้าสู่ระบบ</span>
+          </button>
+
+          <!-- Logged-in: Account Menu Pill -->
+          <div id="nav-user-controls" class="hidden items-center gap-1.5">
+            <button
+              type="button"
+              id="btn-open-profile"
+              title="แก้ไขโปรไฟล์"
+              class="flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-left transition hover:border-emerald-300 hover:bg-emerald-50/40"
+            >
+              <span id="nav-user-avatar" class="text-base leading-none">🌱</span>
+              <div class="hidden max-w-[110px] sm:block">
+                <div id="nav-user-name" class="truncate text-xs font-extrabold text-slate-800">ผู้ใช้</div>
+                <div class="flex items-center gap-1">
+                  <span id="nav-user-role-badge" class="rounded px-1 text-[9px] font-extrabold uppercase">USER</span>
+                  <span id="nav-level-badge" class="text-[10px] font-semibold text-slate-400">Lv.1</span>
+                </div>
+              </div>
+            </button>
+
+            <button
+              type="button"
+              id="btn-logout"
+              title="ออกจากระบบ"
+              class="flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-500 transition hover:border-rose-200 hover:bg-rose-50 hover:text-rose-600"
+            >
+              <i data-lucide="log-out" class="h-4 w-4"></i>
+            </button>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- Mobile Bottom Navigation -->
+    <nav class="fixed inset-x-0 bottom-0 z-40 border-t border-slate-200 bg-white/95 px-2 py-1.5 backdrop-blur-md lg:hidden">
+      <div id="mobile-nav-grid" class="mx-auto grid max-w-lg grid-cols-4 gap-1">
+        <button type="button" data-nav-tab="scanner" class="mobile-nav-btn flex flex-col items-center justify-center gap-0.5 rounded-xl py-1.5 text-[11px] font-semibold transition">
+          <i data-lucide="scan-line" class="h-5 w-5"></i>
+          <span>สแกนขยะ</span>
+        </button>
+        <button type="button" data-nav-tab="rewards" class="mobile-nav-btn relative flex flex-col items-center justify-center gap-0.5 rounded-xl py-1.5 text-[11px] font-semibold transition">
+          <i data-lucide="gift" class="h-5 w-5"></i>
+          <span>แลกรางวัล</span>
+          <span id="mobile-voucher-badge" class="hidden absolute top-1 right-3 h-4 min-w-4 items-center justify-center rounded-full bg-emerald-600 px-1 text-[9px] font-bold text-white">0</span>
+        </button>
+        <button type="button" data-nav-tab="dashboard" class="mobile-nav-btn flex flex-col items-center justify-center gap-0.5 rounded-xl py-1.5 text-[11px] font-semibold transition">
+          <i data-lucide="history" class="h-5 w-5"></i>
+          <span>สถิติ</span>
+        </button>
+        <button type="button" data-nav-tab="leaderboard" class="mobile-nav-btn flex flex-col items-center justify-center gap-0.5 rounded-xl py-1.5 text-[11px] font-semibold transition">
+          <i data-lucide="trophy" class="h-5 w-5"></i>
+          <span>อันดับ</span>
+        </button>
+        <button type="button" id="nav-admin-mobile" data-nav-tab="admin" class="mobile-nav-btn hidden flex-col items-center justify-center gap-0.5 rounded-xl py-1.5 text-[11px] font-bold transition">
+          <i data-lucide="shield" class="h-5 w-5"></i>
+          <span>หลังบ้าน</span>
+        </button>
+      </div>
+    </nav>
+
+    <!-- ==================== MAIN CONTENT ==================== -->
+    <main class="mx-auto max-w-6xl px-4 pt-6 sm:px-6">
+      <!-- Guest Login Callout Banner (shown when logged out) -->
+      <div id="guest-banner" class="hidden mb-5 flex flex-col items-start justify-between gap-3 rounded-2xl border border-amber-200 bg-amber-50/90 px-4 py-3 text-xs text-amber-950 sm:flex-row sm:items-center">
+        <div class="flex items-center gap-2.5">
+          <i data-lucide="lock" class="h-4 w-4 shrink-0 text-amber-600"></i>
+          <span>
+            <strong>คุณยังไม่ได้เข้าสู่ระบบ</strong> — เข้าสู่ระบบเพื่อบันทึกคะแนน แลกรางวัล หรือล็อกอินด้วยบัญชี <strong>Admin</strong> เพื่อเข้าจัดการหลังบ้าน
+          </span>
+        </div>
+        <button
+          type="button"
+          id="btn-guest-banner-login"
+          class="shrink-0 rounded-xl bg-amber-600 px-3.5 py-1.5 font-extrabold text-white transition hover:bg-amber-700"
+        >
+          เข้าสู่ระบบ / ล็อกอิน Admin
+        </button>
+      </div>
+
+      <!-- ========== TAB 1: AI SCANNER ========== -->
+      <div id="tab-scanner" class="tab-panel active space-y-6">
+        <!-- Hero Banner -->
+        <section class="relative overflow-hidden rounded-3xl bg-gradient-to-br from-emerald-900 via-emerald-800 to-teal-800 p-6 text-white shadow-lg shadow-emerald-950/15 sm:p-8">
+          <div class="pointer-events-none absolute -top-20 -right-20 h-64 w-64 rounded-full bg-emerald-400/20 blur-3xl"></div>
+          <div class="pointer-events-none absolute -bottom-24 left-1/3 h-56 w-56 rounded-full bg-teal-300/15 blur-3xl"></div>
+
+          <div class="relative flex flex-col justify-between gap-5 lg:flex-row lg:items-center">
+            <div class="max-w-2xl space-y-2.5">
+              <div class="inline-flex items-center gap-2 rounded-full border border-emerald-400/30 bg-emerald-950/40 px-3 py-1 text-xs font-semibold text-emerald-200">
+                <i data-lucide="sparkles" class="h-3.5 w-3.5 text-emerald-300"></i>
+                <span id="hero-ai-status-text">
+                  CLIP Vision AI ในเบราว์เซอร์ (วิเคราะห์ภาพจริงฟรี ไม่ต้องใช้ API Key)
+                </span>
+              </div>
+              <h1 class="text-2xl font-extrabold tracking-tight sm:text-3xl">
+                ถ่ายรูปขยะ ให้ AI ประเมินและแลกคะแนนรักษ์โลก
+              </h1>
+              <p class="text-sm leading-relaxed text-emerald-100/90 sm:text-base">
+                อัปโหลดหรือถ่ายภาพขยะจริงได้เลย! โมเดล AI Vision จะวิเคราะห์วัตถุจริงในภาพ แยกประเภทขยะ
+                (เช่น ขวด PET, กระป๋อง, กล่องกระดาษ, สายชาร์จ E-Waste) คำนวณ CO₂ และให้แต้มสะสมทันที
+              </p>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2.5">
+              <button
+                type="button"
+                id="btn-hero-upload"
+                class="inline-flex items-center gap-2 rounded-2xl bg-white px-5 py-3 text-sm font-bold text-emerald-900 shadow-md transition hover:bg-emerald-50 active:scale-[0.99]"
+              >
+                <i data-lucide="upload" class="h-4 w-4"></i>
+                <span>อัปโหลดรูปขยะ</span>
+              </button>
+              <button
+                type="button"
+                id="btn-hero-camera"
+                class="inline-flex items-center gap-2 rounded-2xl border border-white/25 bg-white/10 px-5 py-3 text-sm font-bold text-white backdrop-blur-sm transition hover:bg-white/20 active:scale-[0.99]"
+              >
+                <i data-lucide="camera" class="h-4 w-4"></i>
+                <span>เปิดกล้องถ่ายรูป</span>
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <!-- Main Scanner Grid -->
+        <div class="grid grid-cols-1 gap-6 lg:grid-cols-12">
+          <!-- Left: Upload / Camera Area -->
+          <div class="space-y-4 lg:col-span-7">
+            <div class="rounded-3xl border border-slate-200/80 bg-white p-5 shadow-sm sm:p-6">
+              <div class="mb-4 flex items-center justify-between">
+                <h2 class="flex items-center gap-2 text-base font-bold text-slate-900">
+                  <i data-lucide="camera" class="h-5 w-5 text-emerald-600"></i>
+                  <span>พื้นที่สแกนขยะด้วย AI</span>
+                </h2>
+                <button
+                  type="button"
+                  id="btn-reset-scanner"
+                  class="hidden items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-semibold text-slate-600 transition hover:bg-slate-100 hover:text-slate-900"
+                >
+                  <i data-lucide="refresh-cw" class="h-3.5 w-3.5"></i>
+                  <span>สแกนรูปใหม่</span>
+                </button>
+              </div>
+
+              <input
+                id="file-input"
+                type="file"
+                accept="image/*"
+                capture="environment"
+                class="hidden"
+              />
+
+              <!-- Camera Live Preview -->
+              <div id="camera-container" class="hidden relative overflow-hidden rounded-2xl bg-slate-950">
+                <video id="camera-video" playsinline muted class="aspect-[4/3] w-full object-cover"></video>
+                <div class="pointer-events-none absolute inset-6 rounded-2xl border-2 border-dashed border-emerald-400/80"></div>
+                <div class="absolute inset-x-0 bottom-0 flex items-center justify-center gap-3 bg-gradient-to-t from-black/80 via-black/40 to-transparent p-4">
+                  <button
+                    type="button"
+                    id="btn-cancel-camera"
+                    class="inline-flex items-center gap-1.5 rounded-xl bg-white/20 px-4 py-2.5 text-sm font-semibold text-white backdrop-blur-md transition hover:bg-white/30"
+                  >
+                    <i data-lucide="x" class="h-4 w-4"></i>
+                    <span>ยกเลิก</span>
+                  </button>
+                  <button
+                    type="button"
+                    id="btn-capture-photo"
+                    class="inline-flex items-center gap-2 rounded-xl bg-emerald-500 px-6 py-2.5 text-sm font-bold text-white shadow-lg shadow-emerald-600/30 transition hover:bg-emerald-400"
+                  >
+                    <i data-lucide="camera" class="h-4 w-4"></i>
+                    <span>ถ่ายภาพเพื่อประเมิน</span>
+                  </button>
+                </div>
+              </div>
+
+              <!-- Image Preview + Scanning Laser Overlay -->
+              <div id="preview-container" class="hidden relative overflow-hidden rounded-2xl border border-slate-200 bg-slate-900">
+                <img id="preview-image" src="" alt="ภาพขยะที่ส่งประเมิน" class="max-h-[380px] w-full object-contain" />
+
+                <div id="scanning-overlay" class="hidden absolute inset-0 bg-emerald-950/45 backdrop-blur-[1px]">
+                  <div class="animate-scan-line absolute inset-x-4 h-1 rounded-full bg-gradient-to-r from-transparent via-emerald-300 to-transparent shadow-[0_0_18px_4px_rgba(52,211,153,0.85)]"></div>
+                  <div class="absolute inset-0 flex flex-col items-center justify-center gap-3 px-6 text-white">
+                    <div class="flex items-center gap-2 rounded-full bg-slate-950/80 px-4 py-2 text-xs font-bold shadow-lg backdrop-blur-md sm:text-sm">
+                      <i data-lucide="loader-2" class="h-4 w-4 animate-spin text-emerald-400"></i>
+                      <span id="scanning-status-label">AI กำลังวิเคราะห์รูปภาพ...</span>
+                    </div>
+                    <div class="w-full max-w-xs overflow-hidden rounded-full bg-white/20 p-0.5 backdrop-blur-md">
+                      <div id="scanning-progress-bar" class="h-2 rounded-full bg-gradient-to-r from-emerald-400 to-lime-300 transition-all duration-300" style="width: 15%"></div>
+                    </div>
+                  </div>
+                </div>
+
+                <div id="preview-model-tag" class="hidden absolute top-3 left-3 items-center gap-1.5 rounded-full bg-slate-950/75 px-3 py-1 text-xs font-semibold text-white backdrop-blur-md">
+                  <i data-lucide="sparkles" class="h-3.5 w-3.5 text-emerald-400"></i>
+                  <span id="preview-model-name">CLIP Vision AI</span>
+                </div>
+              </div>
+
+              <!-- Drag & Drop Upload Box -->
+              <div
+                id="dropzone"
+                role="button"
+                tabindex="0"
+                class="group flex min-h-[260px] cursor-pointer flex-col items-center justify-center rounded-2xl border-2 border-dashed border-slate-300 bg-slate-50/70 p-8 text-center transition-all hover:border-emerald-400 hover:bg-emerald-50/40"
+              >
+                <div class="mb-4 flex h-16 w-16 items-center justify-center rounded-2xl bg-emerald-100 text-emerald-700 transition group-hover:scale-105 group-hover:bg-emerald-200/80">
+                  <i data-lucide="upload" class="h-7 w-7"></i>
+                </div>
+                <p class="text-base font-bold text-slate-800">
+                  ลากรูปภาพขยะมาวางที่นี่ หรือคลิกเพื่อเลือกไฟล์
+                </p>
+                <p class="mt-1 text-xs text-slate-500">
+                  รองรับ JPG, PNG, WEBP • วิเคราะห์ภาพจริงด้วย CLIP Vision AI ฟรี (หรือ Gemini API)
+                </p>
+                <div class="mt-4 flex flex-wrap items-center justify-center gap-2 text-[11px] font-medium text-slate-500">
+                  <span class="rounded-full bg-white px-2.5 py-1 shadow-xs">🧴 ขวดพลาสติก PET</span>
+                  <span class="rounded-full bg-white px-2.5 py-1 shadow-xs">🥫 กระป๋องอะลูมิเนียม</span>
+                  <span class="rounded-full bg-white px-2.5 py-1 shadow-xs">📦 กระดาษ/ลัง</span>
+                  <span class="rounded-full bg-white px-2.5 py-1 shadow-xs">🔌 สายชาร์จ / E-Waste</span>
+                </div>
+              </div>
+
+              <!-- Camera Error Box -->
+              <div id="camera-error-box" class="hidden mt-3 items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-800">
+                <i data-lucide="alert-triangle" class="mt-0.5 h-4 w-4 shrink-0 text-amber-600"></i>
+                <span id="camera-error-text"></span>
+              </div>
+
+              <!-- Quick 1-click Sample Buttons -->
+              <div class="mt-5 border-t border-slate-100 pt-4">
+                <div class="mb-2.5 flex items-center justify-between">
+                  <p class="text-xs font-bold text-slate-600">ทดลองสแกนด่วนด้วยรูปตัวอย่าง (1 คลิก):</p>
+                  <span class="text-[11px] text-slate-400">รูปถ่ายจริงจะใช้ Vision AI วิเคราะห์อัตโนมัติ</span>
+                </div>
+                <div id="sample-presets-grid" class="grid grid-cols-2 gap-2 sm:grid-cols-4"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Right: AI Evaluation Result Card -->
+          <div class="space-y-4 lg:col-span-5">
+            <div id="evaluation-card" class="flex h-full flex-col justify-between rounded-3xl border border-slate-200/80 bg-white p-5 shadow-sm sm:p-6"></div>
+          </div>
+        </div>
+
+        <!-- Recent Scans Strip -->
+        <section id="recent-scans-section" class="hidden rounded-3xl border border-slate-200/80 bg-white p-5 shadow-sm">
+          <h3 class="mb-3 text-sm font-bold text-slate-800">รายการสแกนล่าสุดของคุณ</h3>
+          <div id="recent-scans-grid" class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3"></div>
+        </section>
+      </div>
+
+      <!-- ========== TAB 2: REWARDS STORE ========== -->
+      <div id="tab-rewards" class="tab-panel space-y-6">
+        <div class="flex flex-col justify-between gap-4 rounded-3xl border border-emerald-200/70 bg-gradient-to-r from-emerald-50 via-white to-amber-50 p-6 shadow-xs sm:flex-row sm:items-center">
+          <div>
+            <h1 class="flex items-center gap-2 text-2xl font-extrabold text-slate-900">
+              <i data-lucide="gift" class="h-6 w-6 text-emerald-600"></i>
+              <span>ร้านค้าแลกของรางวัลรักษ์โลก</span>
+            </h1>
+            <p class="mt-1 text-sm text-slate-600">
+              นำแต้มจากการคัดแยกขยะมาแลกส่วนลด บริการขนส่งสาธารณะ ของใช้รักษ์โลก หรือบริจาคปลูกป่า
+            </p>
+          </div>
+          <div class="rounded-2xl border border-amber-200 bg-white px-4 py-2.5 shadow-xs">
+            <div class="text-[11px] font-semibold text-slate-500">คะแนนที่ใช้ได้</div>
+            <div class="flex items-center gap-1.5 text-xl font-extrabold text-amber-600">
+              <i data-lucide="coins" class="h-5 w-5 text-amber-500"></i>
+              <span id="rewards-points-balance">0</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div class="inline-flex rounded-2xl bg-slate-100 p-1">
+            <button type="button" id="btn-rewards-sub-store" class="flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-bold transition">
+              <i data-lucide="sparkles" class="h-4 w-4"></i>
+              <span>รายการของรางวัล</span>
+            </button>
+            <button type="button" id="btn-rewards-sub-vouchers" class="flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-bold transition">
+              <i data-lucide="ticket" class="h-4 w-4"></i>
+              <span id="vouchers-tab-label">คูปองของฉัน (0)</span>
+            </button>
+          </div>
+          <div id="reward-category-filters" class="flex flex-wrap gap-1.5"></div>
+        </div>
+
+        <div id="rewards-grid" class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4"></div>
+        <div id="vouchers-container" class="hidden space-y-4"></div>
+      </div>
+
+      <!-- ========== TAB 3: DASHBOARD & HISTORY ========== -->
+      <div id="tab-dashboard" class="tab-panel space-y-6">
+        <div id="dashboard-content" class="space-y-6"></div>
+      </div>
+
+      <!-- ========== TAB 4: LEADERBOARD & MISSIONS ========== -->
+      <div id="tab-leaderboard" class="tab-panel space-y-6">
+        <div id="leaderboard-content" class="space-y-6"></div>
+      </div>
+
+      <!-- ========== TAB 5: ADMIN BACKEND PANEL (ADMIN ONLY) ========== -->
+      <div id="tab-admin" class="tab-panel space-y-6">
+        <div id="admin-panel-root" class="space-y-6"></div>
+      </div>
+    </main>
+
+    <!-- ==================== MODAL: LOGIN / REGISTER ==================== -->
+    <div id="auth-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-xs">
+      <div class="animate-float-up max-h-[92vh] w-full max-w-md overflow-y-auto rounded-3xl bg-white p-6 shadow-2xl">
+        <div class="flex items-center justify-between border-b border-slate-100 pb-4">
+          <div class="flex items-center gap-2.5">
+            <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-100 text-emerald-700">
+              <i data-lucide="shield-check" class="h-5 w-5"></i>
+            </div>
+            <div>
+              <h2 class="text-lg font-extrabold text-slate-900">เข้าสู่ระบบ EcoScan AI</h2>
+              <p class="text-xs text-slate-500">ล็อกอินสมาชิก หรือล็อกอิน Admin เพื่อเข้าหลังบ้าน</p>
+            </div>
+          </div>
+          <button type="button" id="btn-close-auth" class="rounded-xl p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700">
+            <i data-lucide="x" class="h-5 w-5"></i>
+          </button>
+        </div>
+
+        <!-- Mode Switcher -->
+        <div class="mt-4 grid grid-cols-2 gap-1 rounded-2xl bg-slate-100 p-1">
+          <button type="button" id="btn-auth-tab-login" class="rounded-xl py-2 text-xs font-extrabold transition">เข้าสู่ระบบ</button>
+          <button type="button" id="btn-auth-tab-register" class="rounded-xl py-2 text-xs font-extrabold transition">สมัครสมาชิกใหม่</button>
+        </div>
+
+        <!-- Auth Error -->
+        <div id="auth-error-box" class="hidden mt-3 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2.5 text-xs font-semibold text-rose-700"></div>
+
+        <!-- Login Form -->
+        <form id="login-form" class="mt-4 space-y-3.5">
+          <div>
+            <label for="login-username" class="text-xs font-bold text-slate-700">ชื่อผู้ใช้ (Username)</label>
+            <input
+              id="login-username"
+              type="text"
+              required
+              autocomplete="username"
+              placeholder="เช่น admin หรือ user"
+              class="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm font-semibold text-slate-900 focus:border-emerald-500 focus:outline-none"
+            />
+          </div>
+          <div>
+            <label for="login-password" class="text-xs font-bold text-slate-700">รหัสผ่าน (Password)</label>
+            <input
+              id="login-password"
+              type="password"
+              required
+              autocomplete="current-password"
+              placeholder="กรอกรหัสผ่าน"
+              class="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm font-semibold text-slate-900 focus:border-emerald-500 focus:outline-none"
+            />
+          </div>
+          <button
+            type="submit"
+            class="w-full rounded-xl bg-emerald-600 py-3 text-sm font-extrabold text-white shadow-sm transition hover:bg-emerald-700"
+          >
+            เข้าสู่ระบบ
+          </button>
+
+          <!-- Quick Demo Credentials -->
+          <div class="rounded-2xl border border-slate-200 bg-slate-50 p-3.5 text-xs">
+            <p class="font-extrabold text-slate-700">บัญชีทดสอบ (คลิกเพื่อกรอกอัตโนมัติ):</p>
+            <div class="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2">
+              <button
+                type="button"
+                id="btn-fill-admin"
+                class="flex items-center justify-between rounded-xl border border-violet-200 bg-violet-50 px-3 py-2 text-left text-violet-900 transition hover:bg-violet-100"
+              >
+                <div>
+                  <div class="font-extrabold">👑 Admin (หลังบ้าน)</div>
+                  <div class="font-mono text-[10px] text-violet-700">admin / admin1234</div>
+                </div>
+              </button>
+              <button
+                type="button"
+                id="btn-fill-user"
+                class="flex items-center justify-between rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-left text-emerald-900 transition hover:bg-emerald-100"
+              >
+                <div>
+                  <div class="font-extrabold">🌱 สมาชิกทั่วไป</div>
+                  <div class="font-mono text-[10px] text-emerald-700">user / user1234</div>
+                </div>
+              </button>
+            </div>
+          </div>
+        </form>
+
+        <!-- Register Form -->
+        <form id="register-form" class="hidden mt-4 space-y-3.5">
+          <div>
+            <label for="reg-name" class="text-xs font-bold text-slate-700">ชื่อที่แสดง (Display Name)</label>
+            <input
+              id="reg-name"
+              type="text"
+              required
+              maxlength="32"
+              placeholder="เช่น สมชาย รักษ์โลก"
+              class="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm font-semibold text-slate-900 focus:border-emerald-500 focus:outline-none"
+            />
+          </div>
+          <div>
+            <label for="reg-username" class="text-xs font-bold text-slate-700">ชื่อผู้ใช้ (Username ภาษาอังกฤษ/ตัวเลข)</label>
+            <input
+              id="reg-username"
+              type="text"
+              required
+              minlength="3"
+              maxlength="24"
+              placeholder="เช่น ecohero01"
+              class="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm font-semibold text-slate-900 focus:border-emerald-500 focus:outline-none"
+            />
+          </div>
+          <div>
+            <label for="reg-password" class="text-xs font-bold text-slate-700">รหัสผ่าน (อย่างน้อย 4 ตัวอักษร)</label>
+            <input
+              id="reg-password"
+              type="password"
+              required
+              minlength="4"
+              placeholder="ตั้งรหัสผ่านของคุณ"
+              class="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm font-semibold text-slate-900 focus:border-emerald-500 focus:outline-none"
+            />
+          </div>
+          <div>
+            <label class="text-xs font-bold text-slate-700">เลือกไอคอนโปรไฟล์</label>
+            <div id="reg-avatar-picker" class="mt-1.5 flex flex-wrap gap-2"></div>
+          </div>
+          <button
+            type="submit"
+            class="w-full rounded-xl bg-emerald-600 py-3 text-sm font-extrabold text-white shadow-sm transition hover:bg-emerald-700"
+          >
+            สมัครสมาชิกและรับแต้มต้อนรับ
+          </button>
+        </form>
+      </div>
+    </div>
+
+    <!-- ==================== MODAL: USER PROFILE ==================== -->
+    <div id="profile-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-slate-950/55 p-4 backdrop-blur-xs">
+      <div class="animate-float-up w-full max-w-md rounded-3xl bg-white p-6 shadow-2xl">
+        <div class="flex items-center justify-between border-b border-slate-100 pb-4">
+          <h2 class="text-lg font-extrabold text-slate-900">โปรไฟล์ของฉัน</h2>
+          <button type="button" id="btn-close-profile" class="rounded-xl p-1.5 text-slate-400 hover:bg-slate-100">
+            <i data-lucide="x" class="h-5 w-5"></i>
+          </button>
+        </div>
+
+        <form id="profile-form" class="mt-4 space-y-4">
+          <div>
+            <label for="profile-edit-name" class="text-xs font-bold text-slate-700">ชื่อที่แสดง</label>
+            <input
+              id="profile-edit-name"
+              type="text"
+              required
+              maxlength="32"
+              class="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm font-semibold text-slate-900 focus:border-emerald-500 focus:outline-none"
+            />
+          </div>
+          <div>
+            <label class="text-xs font-bold text-slate-700">ไอคอนโปรไฟล์</label>
+            <div id="profile-avatar-picker" class="mt-1.5 flex flex-wrap gap-2"></div>
+          </div>
+          <div class="flex justify-end gap-2 pt-2">
+            <button type="button" id="btn-cancel-profile" class="rounded-xl border border-slate-200 px-4 py-2 text-xs font-bold text-slate-600 hover:bg-slate-50">ยกเลิก</button>
+            <button type="submit" class="rounded-xl bg-emerald-600 px-5 py-2 text-xs font-extrabold text-white hover:bg-emerald-700">บันทึกโปรไฟล์</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- ==================== MODAL: REWARD CONFIRM / SUCCESS ==================== -->
+    <div id="reward-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-slate-950/50 p-4 backdrop-blur-xs">
+      <div id="reward-modal-body" class="animate-float-up w-full max-w-md rounded-3xl bg-white p-6 shadow-xl"></div>
+    </div>
+
+    <!-- ==================== FLOATING TOAST ==================== -->
+    <div id="toast-container" class="hidden fixed right-4 bottom-20 z-50 md:right-6 md:bottom-6">
+      <div class="animate-float-up flex items-center gap-2.5 rounded-2xl bg-slate-900 px-4 py-3 text-xs font-bold text-white shadow-xl">
+        <i data-lucide="check-circle-2" class="h-4 w-4 shrink-0 text-emerald-400"></i>
+        <span id="toast-text"></span>
+      </div>
+    </div>
+
+    <!-- Main Pure JavaScript Application -->
+    <script type="module" src="./app.js"></script>
+  </body>
+</html>

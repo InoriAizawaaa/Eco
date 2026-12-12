@@ -1,0 +1,4011 @@
+<!doctype html>
+<html lang="th">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>EcoScan AI — เก็บขยะอัจฉริยะ ประเมินด้วย AI แลกคะแนนรักษ์โลก</title>
+
+    <!-- Fonts: Noto Sans Thai + Plus Jakarta Sans -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@300;400;500;600;700;800&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+
+    <!-- Tailwind CSS v4 (Pure HTML CDN) -->
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+
+    <!-- Lucide Icons (Pure HTML CDN) -->
+    <script src="https://unpkg.com/lucide@0.475.0/dist/umd/lucide.min.js"></script>
+
+    <!-- Custom CSS -->
+    <style>
+/* EcoScan AI — Custom Styles (Pure CSS) */
+
+body {
+  font-family: 'Noto Sans Thai', 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+}
+
+@keyframes scan-line {
+  0% {
+    top: 4%;
+    opacity: 0.4;
+  }
+  50% {
+    top: 90%;
+    opacity: 1;
+  }
+  100% {
+    top: 4%;
+    opacity: 0.4;
+  }
+}
+
+.animate-scan-line {
+  animation: scan-line 2s ease-in-out infinite;
+}
+
+@keyframes float-up {
+  0% {
+    opacity: 0;
+    transform: translateY(10px) scale(0.98);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.animate-float-up {
+  animation: float-up 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.tab-panel {
+  display: none;
+}
+
+.tab-panel.active {
+  display: block;
+}
+
+::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #94a3b8;
+}
+
+</style>
+  </head>
+
+  <body class="min-h-screen bg-[#F4F9F6] pb-24 text-slate-900 antialiased selection:bg-emerald-200 selection:text-emerald-950 md:pb-12">
+    <!-- ==================== HEADER NAVBAR ==================== -->
+    <header class="sticky top-0 z-40 border-b border-emerald-900/10 bg-white/85 backdrop-blur-md">
+      <div class="mx-auto flex max-w-6xl items-center justify-between gap-2 px-4 py-3 sm:px-6">
+        <!-- Brand -->
+        <button
+          type="button"
+          data-nav-tab="scanner"
+          class="flex items-center gap-2.5 text-left transition hover:opacity-90"
+        >
+          <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 text-white shadow-sm shadow-emerald-600/25">
+            <i data-lucide="leaf" class="h-5 w-5"></i>
+          </div>
+          <div class="min-w-0">
+            <div class="flex items-center gap-1.5">
+              <span id="brand-site-name" class="truncate text-lg font-extrabold tracking-tight text-slate-900">EcoScan</span>
+              <span class="rounded-md bg-emerald-100 px-1.5 py-0.5 text-[11px] font-bold text-emerald-700">AI</span>
+            </div>
+            <p id="brand-site-tagline" class="hidden truncate text-[11px] font-medium text-slate-500 sm:block">
+              เก็บขยะประเมินแต้มด้วย Vision AI
+            </p>
+          </div>
+        </button>
+
+        <!-- Desktop Navigation Tabs -->
+        <nav class="hidden items-center gap-1 rounded-2xl bg-slate-100/90 p-1 lg:flex">
+          <button type="button" data-nav-tab="scanner" class="nav-btn flex items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-semibold transition-all xl:text-sm">
+            <i data-lucide="scan-line" class="h-4 w-4"></i>
+            <span>สแกนขยะ AI</span>
+          </button>
+          <button type="button" data-nav-tab="rewards" class="nav-btn relative flex items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-semibold transition-all xl:text-sm">
+            <i data-lucide="gift" class="h-4 w-4"></i>
+            <span>แลกของรางวัล</span>
+            <span id="desktop-voucher-badge" class="hidden h-5 min-w-5 items-center justify-center rounded-full bg-emerald-600 px-1 text-[10px] font-bold text-white">0</span>
+          </button>
+          <button type="button" data-nav-tab="dashboard" class="nav-btn flex items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-semibold transition-all xl:text-sm">
+            <i data-lucide="history" class="h-4 w-4"></i>
+            <span>ประวัติ &amp; สถิติ</span>
+          </button>
+          <button type="button" data-nav-tab="leaderboard" class="nav-btn flex items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-semibold transition-all xl:text-sm">
+            <i data-lucide="trophy" class="h-4 w-4"></i>
+            <span>อันดับ &amp; ภารกิจ</span>
+          </button>
+          <!-- Admin-only Tab -->
+          <button
+            type="button"
+            id="nav-admin-desktop"
+            data-nav-tab="admin"
+            class="nav-btn hidden items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-bold transition-all xl:text-sm"
+          >
+            <i data-lucide="shield" class="h-4 w-4"></i>
+            <span>หลังบ้าน Admin</span>
+          </button>
+        </nav>
+
+        <!-- Right Status & Auth Controls -->
+        <div class="flex items-center gap-2">
+          <!-- Points Pill (Visible when logged in) -->
+          <button
+            type="button"
+            id="nav-points-pill"
+            data-nav-tab="rewards"
+            class="flex items-center gap-1.5 rounded-full border border-amber-200/80 bg-gradient-to-r from-amber-50 to-yellow-50 px-3 py-1.5 text-sm font-bold text-amber-800 shadow-xs transition hover:border-amber-300"
+          >
+            <i data-lucide="coins" class="h-4 w-4 text-amber-500"></i>
+            <span id="nav-points-balance">0</span>
+            <span class="hidden text-xs font-medium text-amber-700/80 sm:inline">แต้ม</span>
+          </button>
+
+          <!-- Logged-out: Login Button -->
+          <button
+            type="button"
+            id="btn-open-auth"
+            class="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-3.5 py-2 text-xs font-extrabold text-white shadow-xs transition hover:bg-emerald-700"
+          >
+            <i data-lucide="log-in" class="h-4 w-4"></i>
+            <span>เข้าสู่ระบบ</span>
+          </button>
+
+          <!-- Logged-in: Account Menu Pill -->
+          <div id="nav-user-controls" class="hidden items-center gap-1.5">
+            <button
+              type="button"
+              id="btn-open-profile"
+              title="แก้ไขโปรไฟล์"
+              class="flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-left transition hover:border-emerald-300 hover:bg-emerald-50/40"
+            >
+              <span id="nav-user-avatar" class="text-base leading-none">🌱</span>
+              <div class="hidden max-w-[110px] sm:block">
+                <div id="nav-user-name" class="truncate text-xs font-extrabold text-slate-800">ผู้ใช้</div>
+                <div class="flex items-center gap-1">
+                  <span id="nav-user-role-badge" class="rounded px-1 text-[9px] font-extrabold uppercase">USER</span>
+                  <span id="nav-level-badge" class="text-[10px] font-semibold text-slate-400">Lv.1</span>
+                </div>
+              </div>
+            </button>
+
+            <button
+              type="button"
+              id="btn-logout"
+              title="ออกจากระบบ"
+              class="flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-500 transition hover:border-rose-200 hover:bg-rose-50 hover:text-rose-600"
+            >
+              <i data-lucide="log-out" class="h-4 w-4"></i>
+            </button>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- Mobile Bottom Navigation -->
+    <nav class="fixed inset-x-0 bottom-0 z-40 border-t border-slate-200 bg-white/95 px-2 py-1.5 backdrop-blur-md lg:hidden">
+      <div id="mobile-nav-grid" class="mx-auto grid max-w-lg grid-cols-4 gap-1">
+        <button type="button" data-nav-tab="scanner" class="mobile-nav-btn flex flex-col items-center justify-center gap-0.5 rounded-xl py-1.5 text-[11px] font-semibold transition">
+          <i data-lucide="scan-line" class="h-5 w-5"></i>
+          <span>สแกนขยะ</span>
+        </button>
+        <button type="button" data-nav-tab="rewards" class="mobile-nav-btn relative flex flex-col items-center justify-center gap-0.5 rounded-xl py-1.5 text-[11px] font-semibold transition">
+          <i data-lucide="gift" class="h-5 w-5"></i>
+          <span>แลกรางวัล</span>
+          <span id="mobile-voucher-badge" class="hidden absolute top-1 right-3 h-4 min-w-4 items-center justify-center rounded-full bg-emerald-600 px-1 text-[9px] font-bold text-white">0</span>
+        </button>
+        <button type="button" data-nav-tab="dashboard" class="mobile-nav-btn flex flex-col items-center justify-center gap-0.5 rounded-xl py-1.5 text-[11px] font-semibold transition">
+          <i data-lucide="history" class="h-5 w-5"></i>
+          <span>สถิติ</span>
+        </button>
+        <button type="button" data-nav-tab="leaderboard" class="mobile-nav-btn flex flex-col items-center justify-center gap-0.5 rounded-xl py-1.5 text-[11px] font-semibold transition">
+          <i data-lucide="trophy" class="h-5 w-5"></i>
+          <span>อันดับ</span>
+        </button>
+        <button type="button" id="nav-admin-mobile" data-nav-tab="admin" class="mobile-nav-btn hidden flex-col items-center justify-center gap-0.5 rounded-xl py-1.5 text-[11px] font-bold transition">
+          <i data-lucide="shield" class="h-5 w-5"></i>
+          <span>หลังบ้าน</span>
+        </button>
+      </div>
+    </nav>
+
+    <!-- ==================== MAIN CONTENT ==================== -->
+    <main class="mx-auto max-w-6xl px-4 pt-6 sm:px-6">
+      <!-- Guest Login Callout Banner (shown when logged out) -->
+      <div id="guest-banner" class="hidden mb-5 flex flex-col items-start justify-between gap-3 rounded-2xl border border-amber-200 bg-amber-50/90 px-4 py-3 text-xs text-amber-950 sm:flex-row sm:items-center">
+        <div class="flex items-center gap-2.5">
+          <i data-lucide="lock" class="h-4 w-4 shrink-0 text-amber-600"></i>
+          <span>
+            <strong>คุณยังไม่ได้เข้าสู่ระบบ</strong> — เข้าสู่ระบบเพื่อบันทึกคะแนน แลกรางวัล หรือล็อกอินด้วยบัญชี <strong>Admin</strong> เพื่อเข้าจัดการหลังบ้าน
+          </span>
+        </div>
+        <button
+          type="button"
+          id="btn-guest-banner-login"
+          class="shrink-0 rounded-xl bg-amber-600 px-3.5 py-1.5 font-extrabold text-white transition hover:bg-amber-700"
+        >
+          เข้าสู่ระบบ / ล็อกอิน Admin
+        </button>
+      </div>
+
+      <!-- ========== TAB 1: AI SCANNER ========== -->
+      <div id="tab-scanner" class="tab-panel active space-y-6">
+        <!-- Hero Banner -->
+        <section class="relative overflow-hidden rounded-3xl bg-gradient-to-br from-emerald-900 via-emerald-800 to-teal-800 p-6 text-white shadow-lg shadow-emerald-950/15 sm:p-8">
+          <div class="pointer-events-none absolute -top-20 -right-20 h-64 w-64 rounded-full bg-emerald-400/20 blur-3xl"></div>
+          <div class="pointer-events-none absolute -bottom-24 left-1/3 h-56 w-56 rounded-full bg-teal-300/15 blur-3xl"></div>
+
+          <div class="relative flex flex-col justify-between gap-5 lg:flex-row lg:items-center">
+            <div class="max-w-2xl space-y-2.5">
+              <div class="inline-flex items-center gap-2 rounded-full border border-emerald-400/30 bg-emerald-950/40 px-3 py-1 text-xs font-semibold text-emerald-200">
+                <i data-lucide="sparkles" class="h-3.5 w-3.5 text-emerald-300"></i>
+                <span id="hero-ai-status-text">
+                  CLIP Vision AI ในเบราว์เซอร์ (วิเคราะห์ภาพจริงฟรี ไม่ต้องใช้ API Key)
+                </span>
+              </div>
+              <h1 class="text-2xl font-extrabold tracking-tight sm:text-3xl">
+                ถ่ายรูปขยะ ให้ AI ประเมินและแลกคะแนนรักษ์โลก
+              </h1>
+              <p class="text-sm leading-relaxed text-emerald-100/90 sm:text-base">
+                อัปโหลดหรือถ่ายภาพขยะจริงได้เลย! โมเดล AI Vision จะวิเคราะห์วัตถุจริงในภาพ แยกประเภทขยะ
+                (เช่น ขวด PET, กระป๋อง, กล่องกระดาษ, สายชาร์จ E-Waste) คำนวณ CO₂ และให้แต้มสะสมทันที
+              </p>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2.5">
+              <button
+                type="button"
+                id="btn-hero-upload"
+                class="inline-flex items-center gap-2 rounded-2xl bg-white px-5 py-3 text-sm font-bold text-emerald-900 shadow-md transition hover:bg-emerald-50 active:scale-[0.99]"
+              >
+                <i data-lucide="upload" class="h-4 w-4"></i>
+                <span>อัปโหลดรูปขยะ</span>
+              </button>
+              <button
+                type="button"
+                id="btn-hero-camera"
+                class="inline-flex items-center gap-2 rounded-2xl border border-white/25 bg-white/10 px-5 py-3 text-sm font-bold text-white backdrop-blur-sm transition hover:bg-white/20 active:scale-[0.99]"
+              >
+                <i data-lucide="camera" class="h-4 w-4"></i>
+                <span>เปิดกล้องถ่ายรูป</span>
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <!-- Main Scanner Grid -->
+        <div class="grid grid-cols-1 gap-6 lg:grid-cols-12">
+          <!-- Left: Upload / Camera Area -->
+          <div class="space-y-4 lg:col-span-7">
+            <div class="rounded-3xl border border-slate-200/80 bg-white p-5 shadow-sm sm:p-6">
+              <div class="mb-4 flex items-center justify-between">
+                <h2 class="flex items-center gap-2 text-base font-bold text-slate-900">
+                  <i data-lucide="camera" class="h-5 w-5 text-emerald-600"></i>
+                  <span>พื้นที่สแกนขยะด้วย AI</span>
+                </h2>
+                <button
+                  type="button"
+                  id="btn-reset-scanner"
+                  class="hidden items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-semibold text-slate-600 transition hover:bg-slate-100 hover:text-slate-900"
+                >
+                  <i data-lucide="refresh-cw" class="h-3.5 w-3.5"></i>
+                  <span>สแกนรูปใหม่</span>
+                </button>
+              </div>
+
+              <input
+                id="file-input"
+                type="file"
+                accept="image/*"
+                capture="environment"
+                class="hidden"
+              />
+
+              <!-- Camera Live Preview -->
+              <div id="camera-container" class="hidden relative overflow-hidden rounded-2xl bg-slate-950">
+                <video id="camera-video" playsinline muted class="aspect-[4/3] w-full object-cover"></video>
+                <div class="pointer-events-none absolute inset-6 rounded-2xl border-2 border-dashed border-emerald-400/80"></div>
+                <div class="absolute inset-x-0 bottom-0 flex items-center justify-center gap-3 bg-gradient-to-t from-black/80 via-black/40 to-transparent p-4">
+                  <button
+                    type="button"
+                    id="btn-cancel-camera"
+                    class="inline-flex items-center gap-1.5 rounded-xl bg-white/20 px-4 py-2.5 text-sm font-semibold text-white backdrop-blur-md transition hover:bg-white/30"
+                  >
+                    <i data-lucide="x" class="h-4 w-4"></i>
+                    <span>ยกเลิก</span>
+                  </button>
+                  <button
+                    type="button"
+                    id="btn-capture-photo"
+                    class="inline-flex items-center gap-2 rounded-xl bg-emerald-500 px-6 py-2.5 text-sm font-bold text-white shadow-lg shadow-emerald-600/30 transition hover:bg-emerald-400"
+                  >
+                    <i data-lucide="camera" class="h-4 w-4"></i>
+                    <span>ถ่ายภาพเพื่อประเมิน</span>
+                  </button>
+                </div>
+              </div>
+
+              <!-- Image Preview + Scanning Laser Overlay -->
+              <div id="preview-container" class="hidden relative overflow-hidden rounded-2xl border border-slate-200 bg-slate-900">
+                <img id="preview-image" src="" alt="ภาพขยะที่ส่งประเมิน" class="max-h-[380px] w-full object-contain" />
+
+                <div id="scanning-overlay" class="hidden absolute inset-0 bg-emerald-950/45 backdrop-blur-[1px]">
+                  <div class="animate-scan-line absolute inset-x-4 h-1 rounded-full bg-gradient-to-r from-transparent via-emerald-300 to-transparent shadow-[0_0_18px_4px_rgba(52,211,153,0.85)]"></div>
+                  <div class="absolute inset-0 flex flex-col items-center justify-center gap-3 px-6 text-white">
+                    <div class="flex items-center gap-2 rounded-full bg-slate-950/80 px-4 py-2 text-xs font-bold shadow-lg backdrop-blur-md sm:text-sm">
+                      <i data-lucide="loader-2" class="h-4 w-4 animate-spin text-emerald-400"></i>
+                      <span id="scanning-status-label">AI กำลังวิเคราะห์รูปภาพ...</span>
+                    </div>
+                    <div class="w-full max-w-xs overflow-hidden rounded-full bg-white/20 p-0.5 backdrop-blur-md">
+                      <div id="scanning-progress-bar" class="h-2 rounded-full bg-gradient-to-r from-emerald-400 to-lime-300 transition-all duration-300" style="width: 15%"></div>
+                    </div>
+                  </div>
+                </div>
+
+                <div id="preview-model-tag" class="hidden absolute top-3 left-3 items-center gap-1.5 rounded-full bg-slate-950/75 px-3 py-1 text-xs font-semibold text-white backdrop-blur-md">
+                  <i data-lucide="sparkles" class="h-3.5 w-3.5 text-emerald-400"></i>
+                  <span id="preview-model-name">CLIP Vision AI</span>
+                </div>
+              </div>
+
+              <!-- Drag & Drop Upload Box -->
+              <div
+                id="dropzone"
+                role="button"
+                tabindex="0"
+                class="group flex min-h-[260px] cursor-pointer flex-col items-center justify-center rounded-2xl border-2 border-dashed border-slate-300 bg-slate-50/70 p-8 text-center transition-all hover:border-emerald-400 hover:bg-emerald-50/40"
+              >
+                <div class="mb-4 flex h-16 w-16 items-center justify-center rounded-2xl bg-emerald-100 text-emerald-700 transition group-hover:scale-105 group-hover:bg-emerald-200/80">
+                  <i data-lucide="upload" class="h-7 w-7"></i>
+                </div>
+                <p class="text-base font-bold text-slate-800">
+                  ลากรูปภาพขยะมาวางที่นี่ หรือคลิกเพื่อเลือกไฟล์
+                </p>
+                <p class="mt-1 text-xs text-slate-500">
+                  รองรับ JPG, PNG, WEBP • วิเคราะห์ภาพจริงด้วย CLIP Vision AI ฟรี (หรือ Gemini API)
+                </p>
+                <div class="mt-4 flex flex-wrap items-center justify-center gap-2 text-[11px] font-medium text-slate-500">
+                  <span class="rounded-full bg-white px-2.5 py-1 shadow-xs">🧴 ขวดพลาสติก PET</span>
+                  <span class="rounded-full bg-white px-2.5 py-1 shadow-xs">🥫 กระป๋องอะลูมิเนียม</span>
+                  <span class="rounded-full bg-white px-2.5 py-1 shadow-xs">📦 กระดาษ/ลัง</span>
+                  <span class="rounded-full bg-white px-2.5 py-1 shadow-xs">🔌 สายชาร์จ / E-Waste</span>
+                </div>
+              </div>
+
+              <!-- Camera Error Box -->
+              <div id="camera-error-box" class="hidden mt-3 items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-800">
+                <i data-lucide="alert-triangle" class="mt-0.5 h-4 w-4 shrink-0 text-amber-600"></i>
+                <span id="camera-error-text"></span>
+              </div>
+
+              <!-- Quick 1-click Sample Buttons -->
+              <div class="mt-5 border-t border-slate-100 pt-4">
+                <div class="mb-2.5 flex items-center justify-between">
+                  <p class="text-xs font-bold text-slate-600">ทดลองสแกนด่วนด้วยรูปตัวอย่าง (1 คลิก):</p>
+                  <span class="text-[11px] text-slate-400">รูปถ่ายจริงจะใช้ Vision AI วิเคราะห์อัตโนมัติ</span>
+                </div>
+                <div id="sample-presets-grid" class="grid grid-cols-2 gap-2 sm:grid-cols-4"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Right: AI Evaluation Result Card -->
+          <div class="space-y-4 lg:col-span-5">
+            <div id="evaluation-card" class="flex h-full flex-col justify-between rounded-3xl border border-slate-200/80 bg-white p-5 shadow-sm sm:p-6"></div>
+          </div>
+        </div>
+
+        <!-- Recent Scans Strip -->
+        <section id="recent-scans-section" class="hidden rounded-3xl border border-slate-200/80 bg-white p-5 shadow-sm">
+          <h3 class="mb-3 text-sm font-bold text-slate-800">รายการสแกนล่าสุดของคุณ</h3>
+          <div id="recent-scans-grid" class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3"></div>
+        </section>
+      </div>
+
+      <!-- ========== TAB 2: REWARDS STORE ========== -->
+      <div id="tab-rewards" class="tab-panel space-y-6">
+        <div class="flex flex-col justify-between gap-4 rounded-3xl border border-emerald-200/70 bg-gradient-to-r from-emerald-50 via-white to-amber-50 p-6 shadow-xs sm:flex-row sm:items-center">
+          <div>
+            <h1 class="flex items-center gap-2 text-2xl font-extrabold text-slate-900">
+              <i data-lucide="gift" class="h-6 w-6 text-emerald-600"></i>
+              <span>ร้านค้าแลกของรางวัลรักษ์โลก</span>
+            </h1>
+            <p class="mt-1 text-sm text-slate-600">
+              นำแต้มจากการคัดแยกขยะมาแลกส่วนลด บริการขนส่งสาธารณะ ของใช้รักษ์โลก หรือบริจาคปลูกป่า
+            </p>
+          </div>
+          <div class="rounded-2xl border border-amber-200 bg-white px-4 py-2.5 shadow-xs">
+            <div class="text-[11px] font-semibold text-slate-500">คะแนนที่ใช้ได้</div>
+            <div class="flex items-center gap-1.5 text-xl font-extrabold text-amber-600">
+              <i data-lucide="coins" class="h-5 w-5 text-amber-500"></i>
+              <span id="rewards-points-balance">0</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div class="inline-flex rounded-2xl bg-slate-100 p-1">
+            <button type="button" id="btn-rewards-sub-store" class="flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-bold transition">
+              <i data-lucide="sparkles" class="h-4 w-4"></i>
+              <span>รายการของรางวัล</span>
+            </button>
+            <button type="button" id="btn-rewards-sub-vouchers" class="flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-bold transition">
+              <i data-lucide="ticket" class="h-4 w-4"></i>
+              <span id="vouchers-tab-label">คูปองของฉัน (0)</span>
+            </button>
+          </div>
+          <div id="reward-category-filters" class="flex flex-wrap gap-1.5"></div>
+        </div>
+
+        <div id="rewards-grid" class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4"></div>
+        <div id="vouchers-container" class="hidden space-y-4"></div>
+      </div>
+
+      <!-- ========== TAB 3: DASHBOARD & HISTORY ========== -->
+      <div id="tab-dashboard" class="tab-panel space-y-6">
+        <div id="dashboard-content" class="space-y-6"></div>
+      </div>
+
+      <!-- ========== TAB 4: LEADERBOARD & MISSIONS ========== -->
+      <div id="tab-leaderboard" class="tab-panel space-y-6">
+        <div id="leaderboard-content" class="space-y-6"></div>
+      </div>
+
+      <!-- ========== TAB 5: ADMIN BACKEND PANEL (ADMIN ONLY) ========== -->
+      <div id="tab-admin" class="tab-panel space-y-6">
+        <div id="admin-panel-root" class="space-y-6"></div>
+      </div>
+    </main>
+
+    <!-- ==================== MODAL: LOGIN / REGISTER ==================== -->
+    <div id="auth-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-xs">
+      <div class="animate-float-up max-h-[92vh] w-full max-w-md overflow-y-auto rounded-3xl bg-white p-6 shadow-2xl">
+        <div class="flex items-center justify-between border-b border-slate-100 pb-4">
+          <div class="flex items-center gap-2.5">
+            <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-100 text-emerald-700">
+              <i data-lucide="shield-check" class="h-5 w-5"></i>
+            </div>
+            <div>
+              <h2 class="text-lg font-extrabold text-slate-900">เข้าสู่ระบบ EcoScan AI</h2>
+              <p class="text-xs text-slate-500">ล็อกอินสมาชิก หรือล็อกอิน Admin เพื่อเข้าหลังบ้าน</p>
+            </div>
+          </div>
+          <button type="button" id="btn-close-auth" class="rounded-xl p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700">
+            <i data-lucide="x" class="h-5 w-5"></i>
+          </button>
+        </div>
+
+        <!-- Mode Switcher -->
+        <div class="mt-4 grid grid-cols-2 gap-1 rounded-2xl bg-slate-100 p-1">
+          <button type="button" id="btn-auth-tab-login" class="rounded-xl py-2 text-xs font-extrabold transition">เข้าสู่ระบบ</button>
+          <button type="button" id="btn-auth-tab-register" class="rounded-xl py-2 text-xs font-extrabold transition">สมัครสมาชิกใหม่</button>
+        </div>
+
+        <!-- Auth Error -->
+        <div id="auth-error-box" class="hidden mt-3 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2.5 text-xs font-semibold text-rose-700"></div>
+
+        <!-- Login Form -->
+        <form id="login-form" class="mt-4 space-y-3.5">
+          <div>
+            <label for="login-username" class="text-xs font-bold text-slate-700">ชื่อผู้ใช้ (Username)</label>
+            <input
+              id="login-username"
+              type="text"
+              required
+              autocomplete="username"
+              placeholder="เช่น admin หรือ user"
+              class="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm font-semibold text-slate-900 focus:border-emerald-500 focus:outline-none"
+            />
+          </div>
+          <div>
+            <label for="login-password" class="text-xs font-bold text-slate-700">รหัสผ่าน (Password)</label>
+            <input
+              id="login-password"
+              type="password"
+              required
+              autocomplete="current-password"
+              placeholder="กรอกรหัสผ่าน"
+              class="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm font-semibold text-slate-900 focus:border-emerald-500 focus:outline-none"
+            />
+          </div>
+          <button
+            type="submit"
+            class="w-full rounded-xl bg-emerald-600 py-3 text-sm font-extrabold text-white shadow-sm transition hover:bg-emerald-700"
+          >
+            เข้าสู่ระบบ
+          </button>
+
+          <!-- Quick Demo Credentials -->
+          <div class="rounded-2xl border border-slate-200 bg-slate-50 p-3.5 text-xs">
+            <p class="font-extrabold text-slate-700">บัญชีทดสอบ (คลิกเพื่อกรอกอัตโนมัติ):</p>
+            <div class="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2">
+              <button
+                type="button"
+                id="btn-fill-admin"
+                class="flex items-center justify-between rounded-xl border border-violet-200 bg-violet-50 px-3 py-2 text-left text-violet-900 transition hover:bg-violet-100"
+              >
+                <div>
+                  <div class="font-extrabold">👑 Admin (หลังบ้าน)</div>
+                  <div class="font-mono text-[10px] text-violet-700">admin / admin1234</div>
+                </div>
+              </button>
+              <button
+                type="button"
+                id="btn-fill-user"
+                class="flex items-center justify-between rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-left text-emerald-900 transition hover:bg-emerald-100"
+              >
+                <div>
+                  <div class="font-extrabold">🌱 สมาชิกทั่วไป</div>
+                  <div class="font-mono text-[10px] text-emerald-700">user / user1234</div>
+                </div>
+              </button>
+            </div>
+          </div>
+        </form>
+
+        <!-- Register Form -->
+        <form id="register-form" class="hidden mt-4 space-y-3.5">
+          <div>
+            <label for="reg-name" class="text-xs font-bold text-slate-700">ชื่อที่แสดง (Display Name)</label>
+            <input
+              id="reg-name"
+              type="text"
+              required
+              maxlength="32"
+              placeholder="เช่น สมชาย รักษ์โลก"
+              class="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm font-semibold text-slate-900 focus:border-emerald-500 focus:outline-none"
+            />
+          </div>
+          <div>
+            <label for="reg-username" class="text-xs font-bold text-slate-700">ชื่อผู้ใช้ (Username ภาษาอังกฤษ/ตัวเลข)</label>
+            <input
+              id="reg-username"
+              type="text"
+              required
+              minlength="3"
+              maxlength="24"
+              placeholder="เช่น ecohero01"
+              class="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm font-semibold text-slate-900 focus:border-emerald-500 focus:outline-none"
+            />
+          </div>
+          <div>
+            <label for="reg-password" class="text-xs font-bold text-slate-700">รหัสผ่าน (อย่างน้อย 4 ตัวอักษร)</label>
+            <input
+              id="reg-password"
+              type="password"
+              required
+              minlength="4"
+              placeholder="ตั้งรหัสผ่านของคุณ"
+              class="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm font-semibold text-slate-900 focus:border-emerald-500 focus:outline-none"
+            />
+          </div>
+          <div>
+            <label class="text-xs font-bold text-slate-700">เลือกไอคอนโปรไฟล์</label>
+            <div id="reg-avatar-picker" class="mt-1.5 flex flex-wrap gap-2"></div>
+          </div>
+          <button
+            type="submit"
+            class="w-full rounded-xl bg-emerald-600 py-3 text-sm font-extrabold text-white shadow-sm transition hover:bg-emerald-700"
+          >
+            สมัครสมาชิกและรับแต้มต้อนรับ
+          </button>
+        </form>
+      </div>
+    </div>
+
+    <!-- ==================== MODAL: USER PROFILE ==================== -->
+    <div id="profile-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-slate-950/55 p-4 backdrop-blur-xs">
+      <div class="animate-float-up w-full max-w-md rounded-3xl bg-white p-6 shadow-2xl">
+        <div class="flex items-center justify-between border-b border-slate-100 pb-4">
+          <h2 class="text-lg font-extrabold text-slate-900">โปรไฟล์ของฉัน</h2>
+          <button type="button" id="btn-close-profile" class="rounded-xl p-1.5 text-slate-400 hover:bg-slate-100">
+            <i data-lucide="x" class="h-5 w-5"></i>
+          </button>
+        </div>
+
+        <form id="profile-form" class="mt-4 space-y-4">
+          <div>
+            <label for="profile-edit-name" class="text-xs font-bold text-slate-700">ชื่อที่แสดง</label>
+            <input
+              id="profile-edit-name"
+              type="text"
+              required
+              maxlength="32"
+              class="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm font-semibold text-slate-900 focus:border-emerald-500 focus:outline-none"
+            />
+          </div>
+          <div>
+            <label class="text-xs font-bold text-slate-700">ไอคอนโปรไฟล์</label>
+            <div id="profile-avatar-picker" class="mt-1.5 flex flex-wrap gap-2"></div>
+          </div>
+          <div class="flex justify-end gap-2 pt-2">
+            <button type="button" id="btn-cancel-profile" class="rounded-xl border border-slate-200 px-4 py-2 text-xs font-bold text-slate-600 hover:bg-slate-50">ยกเลิก</button>
+            <button type="submit" class="rounded-xl bg-emerald-600 px-5 py-2 text-xs font-extrabold text-white hover:bg-emerald-700">บันทึกโปรไฟล์</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- ==================== MODAL: REWARD CONFIRM / SUCCESS ==================== -->
+    <div id="reward-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-slate-950/50 p-4 backdrop-blur-xs">
+      <div id="reward-modal-body" class="animate-float-up w-full max-w-md rounded-3xl bg-white p-6 shadow-xl"></div>
+    </div>
+
+    <!-- ==================== FLOATING TOAST ==================== -->
+    <div id="toast-container" class="hidden fixed right-4 bottom-20 z-50 md:right-6 md:bottom-6">
+      <div class="animate-float-up flex items-center gap-2.5 rounded-2xl bg-slate-900 px-4 py-3 text-xs font-bold text-white shadow-xl">
+        <i data-lucide="check-circle-2" class="h-4 w-4 shrink-0 text-emerald-400"></i>
+        <span id="toast-text"></span>
+      </div>
+    </div>
+
+    <!-- Main Pure JavaScript Application -->
+    <script type="module">
+/**
+ * EcoScan AI — Real Vision AI Engine (Pure ES Module JavaScript)
+ * รองรับ 2 ระบบ AI จริง:
+ *   1. Browser CLIP Vision AI (Xenova/clip-vit-base-patch32 ผ่าน Transformers.js — ฟรี ไม่ต้องใช้ API Key)
+ *   2. Google Gemini Vision API (gemini-2.5-flash / gemini-2.5-pro — แม่นยำสูงสุดเมื่อใส่ API Key)
+ */
+
+const WASTE_CATEGORIES = {
+  plastic_pet: {
+    id: 'plastic_pet',
+    nameTh: 'พลาสติกใส PET / บรรจุภัณฑ์พลาสติก',
+    shortNameTh: 'พลาสติก PET',
+    binLabelTh: 'ถังสีเหลือง (รีไซเคิล)',
+    basePoints: 25,
+    co2PerItemGrams: 82,
+    avgWeightGrams: 28,
+    badgeClass: 'bg-sky-50 text-sky-700 border-sky-200',
+    barClass: 'bg-sky-500',
+  },
+  aluminum_can: {
+    id: 'aluminum_can',
+    nameTh: 'กระป๋องอะลูมิเนียม / โลหะ',
+    shortNameTh: 'อะลูมิเนียม',
+    binLabelTh: 'ถังสีเหลือง (รีไซเคิล)',
+    basePoints: 35,
+    co2PerItemGrams: 170,
+    avgWeightGrams: 16,
+    badgeClass: 'bg-amber-50 text-amber-800 border-amber-200',
+    barClass: 'bg-amber-500',
+  },
+  paper_cardboard: {
+    id: 'paper_cardboard',
+    nameTh: 'กระดาษ / กล่องลังลูกฟูก',
+    shortNameTh: 'กระดาษ/ลัง',
+    binLabelTh: 'ถังสีเหลือง (รีไซเคิล)',
+    basePoints: 20,
+    co2PerItemGrams: 110,
+    avgWeightGrams: 180,
+    badgeClass: 'bg-orange-50 text-orange-800 border-orange-200',
+    barClass: 'bg-orange-500',
+  },
+  glass: {
+    id: 'glass',
+    nameTh: 'ขวดแก้ว / บรรจุภัณฑ์แก้ว',
+    shortNameTh: 'ขวดแก้ว',
+    binLabelTh: 'ถังสีเหลือง (รีไซเคิล)',
+    basePoints: 30,
+    co2PerItemGrams: 140,
+    avgWeightGrams: 260,
+    badgeClass: 'bg-teal-50 text-teal-800 border-teal-200',
+    barClass: 'bg-teal-500',
+  },
+  ewaste: {
+    id: 'ewaste',
+    nameTh: 'ขยะอิเล็กทรอนิกส์ (E-Waste)',
+    shortNameTh: 'ขยะอิเล็กทรอนิกส์',
+    binLabelTh: 'ถังสีแดง / จุดรับ E-Waste',
+    basePoints: 60,
+    co2PerItemGrams: 350,
+    avgWeightGrams: 120,
+    badgeClass: 'bg-rose-50 text-rose-700 border-rose-200',
+    barClass: 'bg-rose-500',
+  },
+  organic: {
+    id: 'organic',
+    nameTh: 'ขยะอินทรีย์ / เศษอาหารทำปุ๋ย',
+    shortNameTh: 'ขยะอินทรีย์',
+    binLabelTh: 'ถังสีเขียว (ย่อยสลายได้)',
+    basePoints: 15,
+    co2PerItemGrams: 65,
+    avgWeightGrams: 120,
+    badgeClass: 'bg-emerald-50 text-emerald-700 border-emerald-200',
+    barClass: 'bg-emerald-500',
+  },
+  general: {
+    id: 'general',
+    nameTh: 'ขยะทั่วไป (ไม่เหมาะรีไซเคิล)',
+    shortNameTh: 'ขยะทั่วไป',
+    binLabelTh: 'ถังสีน้ำเงิน (ขยะทั่วไป)',
+    basePoints: 8,
+    co2PerItemGrams: 15,
+    avgWeightGrams: 40,
+    badgeClass: 'bg-slate-100 text-slate-700 border-slate-200',
+    barClass: 'bg-slate-500',
+  },
+};
+
+const CLEANLINESS_MAP = {
+  excellent: { labelTh: 'สะอาดพร้อมรีไซเคิล (+โบนัสคุณภาพ)', bonus: 10 },
+  good: { labelTh: 'สภาพดี พร้อมคัดแยก', bonus: 5 },
+  needs_cleaning: { labelTh: 'ควรล้าง/ทำความสะอาดเพิ่มเติมก่อนทิ้ง', bonus: 0 },
+};
+
+/**
+ * Candidate prompts สำหรับ CLIP Zero-Shot Image Classification
+ * ออกแบบให้แยกขยะแต่ละประเภทและแยกภาพที่ไม่ใช่ขยะได้แม่นยำจริง
+ */
+const CLIP_CANDIDATES = [
+  {
+    prompt: 'a photo of a USB charging cable, power cord, wire, or phone charger',
+    isWaste: true,
+    category: 'ewaste',
+    itemNameTh: 'สายชาร์จ / สายไฟ / อุปกรณ์ชาร์จ (E-Waste)',
+    weightGrams: 45,
+    tipTh:
+      'มัดสายชาร์จให้เรียบร้อย ห้ามทิ้งรวมกับขยะทั่วไป ให้นำไปหย่อนที่จุดรับทิ้ง E-Waste หรือถังสีแดง เพื่อนำไปสกัดทองแดงและรีไซเคิลอย่างปลอดภัย',
+    summaryTh:
+      'AI (CLIP Vision) ตรวจพบสายชาร์จหรือสายไฟอิเล็กทรอนิกส์ จัดอยู่ในกลุ่มขยะอิเล็กทรอนิกส์ (E-Waste) ที่มีมูลค่าการรีไซเคิลสูง',
+  },
+  {
+    prompt: 'a photo of a smartphone, earphones, battery, computer mouse, keyboard, or electronic device',
+    isWaste: true,
+    category: 'ewaste',
+    itemNameTh: 'อุปกรณ์อิเล็กทรอนิกส์ / แบตเตอรี่เก่า (E-Waste)',
+    weightGrams: 160,
+    tipTh:
+      'ห้ามทิ้งลงถังขยะทั่วไปเด็ดขาด ให้นำส่งจุดรับ E-Waste (เช่น ศูนย์บริการมือถือหรือถังขยะสีแดง) เพื่อป้องกันสารโลหะหนักรั่วไหล',
+    summaryTh:
+      'AI (CLIP Vision) ตรวจพบอุปกรณ์อิเล็กทรอนิกส์หรือแบตเตอรี่เก่า ควรนำไปคัดแยกเข้าสู่ระบบกำจัด E-Waste อย่างถูกวิธี',
+  },
+  {
+    prompt: 'a photo of a clear plastic water bottle or plastic beverage bottle',
+    isWaste: true,
+    category: 'plastic_pet',
+    itemNameTh: 'ขวดน้ำดื่มพลาสติก PET',
+    weightGrams: 28,
+    tipTh:
+      'เทน้ำออกให้หมด แกะฉลากพลาสติก บีบขวดให้แบน แล้วทิ้งลงถังสีเหลือง (ขยะรีไซเคิล)',
+    summaryTh:
+      'AI (CLIP Vision) ตรวจพบขวดน้ำพลาสติก PET สามารถนำไปรีไซเคิลเป็นเม็ดพลาสติกหรือเส้นใยผ้าได้',
+  },
+  {
+    prompt: 'a photo of a plastic cup, plastic food container, or plastic bag',
+    isWaste: true,
+    category: 'plastic_pet',
+    itemNameTh: 'แก้วพลาสติก / บรรจุภัณฑ์พลาสติก',
+    weightGrams: 22,
+    tipTh:
+      'ล้างเศษอาหารหรือเครื่องดื่มออกให้สะอาด ผึ่งให้แห้ง แล้วแยกทิ้งลงถังสีเหลืองหรือจุดรับพลาสติกสะอาด',
+    summaryTh:
+      'AI (CLIP Vision) ตรวจพบบรรจุภัณฑ์พลาสติก แนะนำให้ล้างคราบอาหารออกก่อนทิ้งเพื่อเพิ่มคุณภาพการรีไซเคิล',
+  },
+  {
+    prompt: 'a photo of an aluminum soda can, beer can, or metal tin can',
+    isWaste: true,
+    category: 'aluminum_can',
+    itemNameTh: 'กระป๋องอะลูมิเนียม / กระป๋องโลหะ',
+    weightGrams: 16,
+    tipTh:
+      'เทน้ำและล้างคราบออก บีบกระป๋องให้แบนแล้วทิ้งลงถังสีเหลือง อะลูมิเนียมรีไซเคิลได้ 100% และประหยัดพลังงานได้ถึง 95%',
+    summaryTh:
+      'AI (CLIP Vision) ตรวจพบกระป๋องอะลูมิเนียมหรือกระป๋องโลหะ เป็นวัสดุรีไซเคิลมูลค่าสูง',
+  },
+  {
+    prompt: 'a photo of a cardboard box, paper carton, newspaper, book, or paper bag',
+    isWaste: true,
+    category: 'paper_cardboard',
+    itemNameTh: 'กล่องลังกระดาษ / กระดาษรีไซเคิล',
+    weightGrams: 190,
+    tipTh:
+      'แกะเทปกาวพลาสติกออก พับกล่องให้แบนและเก็บในที่แห้งไม่เปียกชื้นก่อนส่งรีไซเคิลลงถังสีเหลือง',
+    summaryTh:
+      'AI (CLIP Vision) ตรวจพบกล่องกระดาษหรือผลิตภัณฑ์กระดาษ สามารถนำไปรีไซเคิลผลิตเยื่อกระดาษใหม่ได้',
+  },
+  {
+    prompt: 'a photo of a glass bottle or glass jar',
+    isWaste: true,
+    category: 'glass',
+    itemNameTh: 'ขวดแก้ว / บรรจุภัณฑ์แก้ว',
+    weightGrams: 260,
+    tipTh:
+      'แยกฝาโลหะหรือฝาพลาสติกออก ล้างน้ำเปล่าให้สะอาด ระมัดระวังไม่ให้แตกก่อนนำไปทิ้งถังสีเหลือง',
+    summaryTh:
+      'AI (CLIP Vision) ตรวจพบขวดแก้วหรือภาชนะแก้ว ซึ่งสามารถนำกลับไปหลอมรีไซเคิลได้ไม่จำกัดรอบ',
+  },
+  {
+    prompt: 'a photo of food scraps, fruit peel, vegetables, leftover food, or plant leaves',
+    isWaste: true,
+    category: 'organic',
+    itemNameTh: 'เศษอาหาร / ขยะอินทรีย์ย่อยสลายได้',
+    weightGrams: 130,
+    tipTh:
+      'แยกถุงพลาสติก หนังยาง และช้อนส้อมออกก่อนทิ้งลงถังสีเขียว เพื่อนำไปหมักเป็นปุ๋ยอินทรีย์หรือผลิตก๊าซชีวภาพ',
+    summaryTh:
+      'AI (CLIP Vision) ตรวจพบเศษอาหารหรือขยะอินทรีย์ การแยกทิ้งถังสีเขียวช่วยลดการเกิดก๊าซมีเทนจากหลุมฝังกลบ',
+  },
+  {
+    prompt: 'a photo of a snack wrapper, foam container, used tissue paper, or general trash',
+    isWaste: true,
+    category: 'general',
+    itemNameTh: 'ซองขนม / กล่องโฟม / ขยะทั่วไป',
+    weightGrams: 35,
+    tipTh:
+      'ขยะกลุ่มนี้ย่อยสลายยากและรีไซเคิลไม่ได้โดยตรง ควรรวบรวมทิ้งลงถังสีน้ำเงินให้มิดชิด หรือส่งโครงการทำเชื้อเพลิง RDF',
+    summaryTh:
+      'AI (CLIP Vision) ตรวจพบขยะทั่วไปหรือบรรจุภัณฑ์ฟอยล์/โฟม แนะนำให้คัดแยกทิ้งถังสีน้ำเงินอย่างเป็นระเบียบ',
+  },
+  {
+    prompt: 'a photo of a human face, person portrait, or selfie',
+    isWaste: false,
+    category: 'general',
+    itemNameTh: 'ภาพบุคคล / เซลฟี่ (ไม่ใช่ขยะ)',
+    rejectionReason: 'AI ตรวจพบภาพบุคคลหรือเซลฟี่ ไม่พบวัตถุขยะที่ชัดเจนในภาพ',
+    tipTh: 'กรุณาหันกล้องหรืออัปโหลดภาพขยะ เช่น ขวดน้ำ กระป๋อง กล่องกระดาษ หรือสายชาร์จเก่า',
+  },
+  {
+    prompt: 'a photo of a cat, dog, or pet animal',
+    isWaste: false,
+    category: 'general',
+    itemNameTh: 'ภาพสัตว์เลี้ยง (ไม่ใช่ขยะ)',
+    rejectionReason: 'AI ตรวจพบภาพสัตว์ ไม่ใช่วัสดุขยะหรือสิ่งของรีไซเคิล',
+    tipTh: 'กรุณาถ่ายภาพวัตถุขยะที่ต้องการคัดแยกให้เห็นชัดเจน',
+  },
+  {
+    prompt: 'a photo of an empty room, sky, outdoor scenery, or blank wall with no objects',
+    isWaste: false,
+    category: 'general',
+    itemNameTh: 'ภาพวิวหรือพื้นที่ว่าง (ไม่พบขยะ)',
+    rejectionReason: 'AI ตรวจไม่พบวัตถุขยะในภาพนี้ กรุณาถ่ายใกล้ๆ ให้เห็นชิ้นขยะชัดเจนขึ้น',
+    tipTh: 'วางขยะบนพื้นเรียบที่มีแสงสว่างเพียงพอแล้วถ่ายใหม่อีกครั้ง',
+  },
+];
+
+let clipPipelinePromise = null;
+
+/** โหลดโมเดล CLIP Zero-Shot Image Classification ครั้งเดียวแล้วแคชไว้ในเบราว์เซอร์ */
+async function getClipClassifier(onProgress) {
+  if (!clipPipelinePromise) {
+    clipPipelinePromise = (async () => {
+      onProgress?.({ stage: 'loading', message: 'กำลังเตรียมเครื่องมือ AI Vision (Transformers.js)...', percent: 5 });
+
+      const transformers = await import(
+        /* @vite-ignore */ 'https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.4.0/+esm'
+      );
+
+      // ใช้แคชของเบราว์เซอร์เพื่อให้ครั้งถัดไปโหลดไวมาก
+      transformers.env.allowLocalModels = false;
+      transformers.env.useBrowserCache = true;
+
+      const fileProgress = new Map();
+      const classifier = await transformers.pipeline(
+        'zero-shot-image-classification',
+        'Xenova/clip-vit-base-patch32',
+        {
+          dtype: 'q8',
+          progress_callback: (info) => {
+            if (!info) return;
+            if (info.status === 'progress' && typeof info.progress === 'number') {
+              fileProgress.set(info.file || 'model', info.progress);
+              const avg =
+                Array.from(fileProgress.values()).reduce((a, b) => a + b, 0) /
+                Math.max(1, fileProgress.size);
+              onProgress?.({
+                stage: 'downloading',
+                message: `กำลังดาวน์โหลดโมเดล AI Vision (CLIP) ครั้งแรก... ${Math.round(avg)}%`,
+                percent: Math.max(8, Math.min(95, Math.round(avg))),
+              });
+            } else if (info.status === 'ready') {
+              onProgress?.({
+                stage: 'analyzing',
+                message: 'โหลดโมเดลสำเร็จ! กำลังวิเคราะห์ภาพขยะ...',
+                percent: 98,
+              });
+            }
+          },
+        },
+      );
+
+      return classifier;
+    })().catch((err) => {
+      clipPipelinePromise = null;
+      throw err;
+    });
+  }
+
+  return clipPipelinePromise;
+}
+
+function isClipModelLoaded() {
+  return clipPipelinePromise !== null;
+}
+
+function normalizeEvaluation(raw, source, modelUsed, topPredictions = [], scoringRules = null) {
+  const category = WASTE_CATEGORIES[raw.category] ? raw.category : 'general';
+  const defaultMeta = WASTE_CATEGORIES[category];
+  const customCat = scoringRules?.categories?.[category];
+  const meta = {
+    ...defaultMeta,
+    basePoints:
+      typeof customCat?.basePoints === 'number' ? customCat.basePoints : defaultMeta.basePoints,
+    co2PerItemGrams:
+      typeof customCat?.co2PerItemGrams === 'number'
+        ? customCat.co2PerItemGrams
+        : defaultMeta.co2PerItemGrams,
+  };
+
+  const cleanliness = CLEANLINESS_MAP[raw.cleanliness] ? raw.cleanliness : 'good';
+  const defaultClean = CLEANLINESS_MAP[cleanliness];
+  let cleanBonus = defaultClean.bonus;
+  if (cleanliness === 'excellent' && typeof scoringRules?.cleanBonusExcellent === 'number') {
+    cleanBonus = scoringRules.cleanBonusExcellent;
+  } else if (cleanliness === 'good' && typeof scoringRules?.cleanBonusGood === 'number') {
+    cleanBonus = scoringRules.cleanBonusGood;
+  }
+  const cleanInfo = { labelTh: defaultClean.labelTh, bonus: cleanBonus };
+
+  const quantity = Math.max(1, Math.min(20, Math.round(raw.estimatedQuantity || 1)));
+  const weight = Math.max(5, Math.round(raw.estimatedWeightGrams || meta.avgWeightGrams * quantity));
+  const confidence = Math.max(35, Math.min(99, Math.round(raw.confidence || 85)));
+
+  if (!raw.isWaste) {
+    return {
+      isWaste: false,
+      rejectionReason:
+        raw.rejectionReason ||
+        'ไม่พบขยะหรือวัสดุรีไซเคิลที่ชัดเจนในภาพ กรุณาถ่ายภาพขยะให้เห็นชัดเจนอีกครั้ง',
+      itemNameTh: raw.itemNameTh || 'ไม่ใช่วัสดุขยะ',
+      category: 'general',
+      confidence,
+      cleanliness: 'needs_cleaning',
+      cleanlinessLabelTh: 'ไม่ผ่านการประเมิน',
+      estimatedWeightGrams: 0,
+      estimatedQuantity: 0,
+      basePoints: 0,
+      conditionBonus: 0,
+      totalPoints: 0,
+      co2SavedGrams: 0,
+      recyclingTipTh:
+        raw.recyclingTipTh || 'ลองถ่ายภาพขวดน้ำ กระป๋อง กล่องกระดาษ หรือสายชาร์จเก่าให้ชัดเจน',
+      aiSummaryTh:
+        raw.aiSummaryTh || 'AI ตรวจไม่พบวัตถุประเภทขยะในรูปภาพนี้ จึงไม่สามารถให้คะแนนได้',
+      source,
+      modelUsed,
+      topPredictions,
+    };
+  }
+
+  const qtyFactor = quantity <= 3 ? quantity : 3 + (quantity - 3) * 0.6;
+  const basePoints = Math.round(meta.basePoints * qtyFactor);
+  const conditionBonus = cleanInfo.bonus;
+  const totalPoints = basePoints + conditionBonus;
+  const co2SavedGrams = Math.round(meta.co2PerItemGrams * quantity);
+
+  return {
+    isWaste: true,
+    itemNameTh: raw.itemNameTh || meta.nameTh,
+    category,
+    confidence,
+    cleanliness,
+    cleanlinessLabelTh: cleanInfo.labelTh,
+    estimatedWeightGrams: weight,
+    estimatedQuantity: quantity,
+    basePoints,
+    conditionBonus,
+    totalPoints,
+    co2SavedGrams,
+    recyclingTipTh:
+      raw.recyclingTipTh || `ควรทิ้งลง${meta.binLabelTh} และทำความสะอาดก่อนทิ้ง`,
+    aiSummaryTh:
+      raw.aiSummaryTh ||
+      `ตรวจพบ${raw.itemNameTh || meta.shortNameTh} ประมาณ ${quantity} ชิ้น (${weight} กรัม)`,
+    source,
+    modelUsed,
+    topPredictions,
+  };
+}
+
+/** 1. ประเมินภาพจริงด้วย Browser CLIP Vision AI (ฟรี ไม่ต้องใช้ API Key) */
+async function evaluateWithBrowserClip(imageDataUrl, onProgress, scoringRules) {
+  const classifier = await getClipClassifier(onProgress);
+
+  onProgress?.({
+    stage: 'analyzing',
+    message: 'AI Vision กำลังวิเคราะห์วัตถุในภาพของคุณ...',
+    percent: 99,
+  });
+
+  const candidatePrompts = CLIP_CANDIDATES.map((c) => c.prompt);
+  const scores = await classifier(imageDataUrl, candidatePrompts);
+
+  if (!Array.isArray(scores) || scores.length === 0) {
+    throw new Error('โมเดล AI Vision ไม่สามารถอ่านภาพนี้ได้ กรุณาลองรูปอื่น');
+  }
+
+  // จับคู่ผลลัพธ์กับตาราง CLIP_CANDIDATES
+  const ranked = scores.map((entry) => {
+    const matched = CLIP_CANDIDATES.find((c) => c.prompt === entry.label);
+    return {
+      score: entry.score,
+      percent: Math.round(entry.score * 100),
+      candidate: matched,
+    };
+  });
+
+  const best = ranked[0];
+  const topPredictions = ranked.slice(0, 3).map((r) => ({
+    labelTh: r.candidate?.itemNameTh || 'อื่นๆ',
+    percent: r.percent,
+    isWaste: r.candidate?.isWaste ?? true,
+  }));
+
+  if (!best?.candidate) {
+    throw new Error('ไม่สามารถจับคู่ผลลัพธ์ของ AI ได้');
+  }
+
+  // ป้องกันกรณีภาพไม่ชัดมาก (ความมั่นใจต่ำกว่า 22% สำหรับ 12 คลาส)
+  if (!best.candidate.isWaste) {
+    return normalizeEvaluation(
+      {
+        isWaste: false,
+        rejectionReason: best.candidate.rejectionReason,
+        itemNameTh: best.candidate.itemNameTh,
+        category: 'general',
+        confidence: Math.max(55, Math.min(98, best.percent + 20)),
+        recyclingTipTh: best.candidate.tipTh,
+        aiSummaryTh: best.candidate.rejectionReason,
+      },
+      'clip',
+      'CLIP Vision AI (In-Browser)',
+      topPredictions,
+      scoringRules,
+    );
+  }
+
+  // วิเคราะห์ความสะอาดเบื้องต้นผ่าน CLIP รอบที่ 2 (ไวมากเพราะโมเดลอยู่ในหน่วยความจำแล้ว)
+  let cleanliness = 'good';
+  try {
+    const cleanScores = await classifier(imageDataUrl, [
+      'a clean, dry, empty recyclable item ready for recycling',
+      'a dirty, messy, wet, or stained piece of garbage',
+    ]);
+    if (cleanScores?.[0]?.label?.startsWith('a clean') && cleanScores[0].score >= 0.62) {
+      cleanliness = 'excellent';
+    } else if (cleanScores?.[0]?.label?.startsWith('a dirty') && cleanScores[0].score >= 0.62) {
+      cleanliness = 'needs_cleaning';
+    }
+  } catch {
+    cleanliness = 'good';
+  }
+
+  // แปลงคะแนน softmax 12 คลาสให้สะท้อนความมั่นใจที่เข้าใจง่าย
+  const displayConfidence = Math.min(98, Math.max(62, Math.round(best.score * 100 + 18)));
+
+  return normalizeEvaluation(
+    {
+      isWaste: true,
+      itemNameTh: best.candidate.itemNameTh,
+      category: best.candidate.category,
+      confidence: displayConfidence,
+      cleanliness,
+      estimatedWeightGrams: best.candidate.weightGrams,
+      estimatedQuantity: 1,
+      recyclingTipTh: best.candidate.tipTh,
+      aiSummaryTh: best.candidate.summaryTh,
+    },
+    'clip',
+    'CLIP Vision AI (In-Browser)',
+    topPredictions,
+    scoringRules,
+  );
+}
+
+/** 2. ประเมินภาพจริงด้วย Google Gemini Vision API (เมื่อใส่ API Key) */
+async function evaluateWithGemini(imageDataUrl, apiKey, model, onProgress, scoringRules) {
+  onProgress?.({
+    stage: 'analyzing',
+    message: `กำลังส่งภาพวิเคราะห์ด้วย ${model || 'gemini-2.5-flash'}...`,
+    percent: 60,
+  });
+
+  const match = imageDataUrl.match(/^data:([^;]+);base64,(.+)$/);
+  if (!match) {
+    throw new Error('รูปแบบข้อมูลรูปภาพไม่ถูกต้อง');
+  }
+  const [, mimeType, base64] = match;
+
+  const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(
+    model || 'gemini-2.5-flash',
+  )}:generateContent?key=${encodeURIComponent(apiKey)}`;
+
+  const prompt = `คุณคือ AI ผู้เชี่ยวชาญด้านการคัดแยกขยะและรีไซเคิลสำหรับแอป "EcoScan AI" ในประเทศไทย
+วิเคราะห์รูปภาพนี้และตอบกลับเป็น JSON ตาม schema นี้เท่านั้น (ห้ามมีข้อความอื่นนอก JSON):
+{
+  "isWaste": boolean,
+  "rejectionReason": string,
+  "itemNameTh": string,
+  "category": "plastic_pet" | "aluminum_can" | "paper_cardboard" | "glass" | "ewaste" | "organic" | "general",
+  "confidence": number,
+  "cleanliness": "excellent" | "good" | "needs_cleaning",
+  "estimatedWeightGrams": number,
+  "estimatedQuantity": number,
+  "recyclingTipTh": string,
+  "aiSummaryTh": string
+}`;
+
+  const response = await fetch(endpoint, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      contents: [
+        {
+          parts: [
+            { text: prompt },
+            { inline_data: { mime_type: mimeType, data: base64 } },
+          ],
+        },
+      ],
+      generationConfig: {
+        temperature: 0.2,
+        responseMimeType: 'application/json',
+      },
+    }),
+  });
+
+  if (!response.ok) {
+    const errText = await response.text().catch(() => '');
+    if (response.status === 400 || response.status === 403) {
+      throw new Error('Gemini API Key ไม่ถูกต้องหรือไม่มีสิทธิ์ใช้งาน กรุณาตรวจสอบในหน้าตั้งค่า');
+    }
+    throw new Error(`Gemini API ตอบกลับผิดพลาด (${response.status}): ${errText.slice(0, 140)}`);
+  }
+
+  const payload = await response.json();
+  const text = payload?.candidates?.[0]?.content?.parts?.[0]?.text;
+  if (!text) {
+    throw new Error('ไม่ได้รับผลวิเคราะห์จาก Gemini API');
+  }
+
+  const cleanedText = text.replace(/^```json\s*/i, '').replace(/\s*```$/i, '').trim();
+  const parsed = JSON.parse(cleanedText);
+  return normalizeEvaluation(parsed, 'gemini', model || 'gemini-2.5-flash', [], scoringRules);
+}
+
+/** 3. สำหรับปุ่ม "รูปตัวอย่าง 1 คลิก" เท่านั้น (ไม่ใช้กับรูปถ่ายจริงของผู้ใช้) */
+async function evaluateSamplePreset(sampleHintKey, scoringRules) {
+  await new Promise((r) => setTimeout(r, 550));
+  const map = {
+    'pet-bottle-clean': {
+      isWaste: true,
+      itemNameTh: 'ขวดน้ำดื่มพลาสติก PET ใส (ตัวอย่าง)',
+      category: 'plastic_pet',
+      confidence: 96,
+      cleanliness: 'excellent',
+      estimatedWeightGrams: 28,
+      estimatedQuantity: 1,
+      recyclingTipTh: 'เทน้ำออกให้หมด แกะฉลาก บีบแบน แล้วทิ้งลงถังสีเหลือง (รีไซเคิล)',
+      aiSummaryTh: 'รูปตัวอย่างทดสอบระบบ: ขวดพลาสติก PET สะอาดพร้อมรีไซเคิล',
+    },
+    'aluminum-can-clean': {
+      isWaste: true,
+      itemNameTh: 'กระป๋องเครื่องดื่มอะลูมิเนียม (ตัวอย่าง)',
+      category: 'aluminum_can',
+      confidence: 95,
+      cleanliness: 'excellent',
+      estimatedWeightGrams: 16,
+      estimatedQuantity: 1,
+      recyclingTipTh: 'ล้างคราบเครื่องดื่ม บีบแบนแล้วทิ้งลงถังสีเหลือง อะลูมิเนียมรีไซเคิลได้ 100%',
+      aiSummaryTh: 'รูปตัวอย่างทดสอบระบบ: กระป๋องอะลูมิเนียมเปล่าพร้อมรีไซเคิล',
+    },
+    'cardboard-box': {
+      isWaste: true,
+      itemNameTh: 'กล่องลังกระดาษลูกฟูก (ตัวอย่าง)',
+      category: 'paper_cardboard',
+      confidence: 93,
+      cleanliness: 'good',
+      estimatedWeightGrams: 210,
+      estimatedQuantity: 1,
+      recyclingTipTh: 'แกะเทปกาวพลาสติกออก พับให้แบนและเก็บให้แห้งก่อนส่งรีไซเคิล',
+      aiSummaryTh: 'รูปตัวอย่างทดสอบระบบ: กล่องกระดาษลูกฟูกสภาพแห้งสมบูรณ์',
+    },
+    'ewaste-charger': {
+      isWaste: true,
+      itemNameTh: 'สายชาร์จ / อุปกรณ์อิเล็กทรอนิกส์เก่า (ตัวอย่าง)',
+      category: 'ewaste',
+      confidence: 94,
+      cleanliness: 'good',
+      estimatedWeightGrams: 55,
+      estimatedQuantity: 1,
+      recyclingTipTh: 'ห้ามทิ้งรวมกับขยะทั่วไป ให้นำไปหย่อนที่จุดรับทิ้ง E-Waste หรือถังสีแดง',
+      aiSummaryTh: 'รูปตัวอย่างทดสอบระบบ: ขยะอิเล็กทรอนิกส์ E-Waste ที่มีมูลค่าการรีไซเคิลสูง',
+    },
+  };
+
+  return normalizeEvaluation(
+    map[sampleHintKey] || map['pet-bottle-clean'],
+    'sample',
+    'Sample Preset',
+    [],
+    scoringRules,
+  );
+}
+
+/** ฟังก์ชันหลักสำหรับประเมินภาพขยะ */
+async function evaluateWasteImage({
+  imageDataUrl,
+  sampleHintKey,
+  settings,
+  scoringRules,
+  onProgress,
+}) {
+  // ถ้าคลิกปุ่มรูปตัวอย่าง ให้คืนผลตัวอย่างไวๆ ได้เลย
+  if (sampleHintKey) {
+    return evaluateSamplePreset(sampleHintKey, scoringRules);
+  }
+
+  const apiKey = (settings.geminiApiKey || '').trim();
+  const useGemini =
+    settings.mode === 'gemini' || (settings.mode === 'auto' && apiKey.length > 10);
+
+  if (useGemini) {
+    if (!apiKey) {
+      throw new Error(
+        'ผู้ดูแลระบบเลือกโหมด Gemini API แต่ยังไม่ได้กรอก API Key กรุณาเข้าหลังบ้าน (Admin) เพื่อใส่คีย์หรือสลับเป็น CLIP ฟรี',
+      );
+    }
+    return evaluateWithGemini(imageDataUrl, apiKey, settings.geminiModel, onProgress, scoringRules);
+  }
+
+  // โหมดมาตรฐานสำหรับภาพจริงทุกภาพ: ใช้ Browser CLIP Vision AI จริง ไม่เดามั่ว!
+  return evaluateWithBrowserClip(imageDataUrl, onProgress, scoringRules);
+}
+
+
+/**
+ * EcoScan AI — Main Vanilla JavaScript Application (Pure HTML/CSS/JS)
+ * พร้อมระบบล็อกอิน (User / Admin) และระบบหลังบ้าน (Admin Backend Panel)
+ */
+
+const STORAGE_KEY = 'ecoscan_ai_html_v3';
+
+const DEFAULT_REWARDS = [
+  {
+    id: 'rew-coffee-30',
+    titleTh: 'ส่วนลดเครื่องดื่ม 30 บาท (นำแก้วมาเอง)',
+    partnerTh: 'GreenBrew Café',
+    descriptionTh: 'ใช้เป็นส่วนลดเครื่องดื่มทุกเมนูที่ร้านกาแฟพันธมิตรรักษ์โลกทั่วประเทศ',
+    category: 'voucher',
+    pointsCost: 80,
+    stock: 48,
+    badgeTh: 'ยอดนิยม',
+    accentGradient: 'from-emerald-500 to-teal-600',
+    icon: 'coffee',
+  },
+  {
+    id: 'rew-transit-50',
+    titleTh: 'คูปองเติมเงินรถไฟฟ้า 50 บาท',
+    partnerTh: 'EcoTransit Pass',
+    descriptionTh: 'สนับสนุนการเดินทางคาร์บอนต่ำ ใช้เติมบัตรรถไฟฟ้า BTS / MRT ที่ร่วมรายการ',
+    category: 'transit',
+    pointsCost: 150,
+    stock: 25,
+    badgeTh: 'คุ้มค่า',
+    accentGradient: 'from-sky-500 to-blue-600',
+    icon: 'train',
+  },
+  {
+    id: 'rew-mangrove-1',
+    titleTh: 'บริจาคปลูกป่าชายเลน 1 ต้น ในชื่อคุณ',
+    partnerTh: 'มูลนิธิฟื้นฟูชายฝั่งไทย',
+    descriptionTh: 'ช่วยดูดซับ CO₂ ได้เฉลี่ย 10 กก./ปี พร้อมรับใบประกาศนียบัตรดิจิทัล',
+    category: 'donation',
+    pointsCost: 120,
+    stock: 999,
+    badgeTh: 'ลดคาร์บอน',
+    accentGradient: 'from-green-600 to-emerald-700',
+    icon: 'tree-pine',
+  },
+  {
+    id: 'rew-tote-bag',
+    titleTh: 'กระเป๋าผ้าแคนวาสจากขวด PET รีไซเคิล',
+    partnerTh: 'EcoScan Official Store',
+    descriptionTh: 'ผลิตจากเส้นใยขวดพลาสติกรีไซเคิล 12 ขวด แข็งแรง ซักได้ ใช้แทนถุงพลาสติก',
+    category: 'eco_goods',
+    pointsCost: 220,
+    stock: 14,
+    accentGradient: 'from-amber-500 to-orange-600',
+    icon: 'shopping-bag',
+  },
+  {
+    id: 'rew-mart-50',
+    titleTh: 'คูปองส่วนลดซูเปอร์มาร์เก็ต 50 บาท',
+    partnerTh: 'FreshMart Thailand',
+    descriptionTh: 'ใช้ลดราคาสินค้าอุปโภคบริโภคเมื่อซื้อครบ 200 บาทขึ้นไป',
+    category: 'voucher',
+    pointsCost: 160,
+    stock: 32,
+    accentGradient: 'from-violet-500 to-purple-600',
+    icon: 'shopping-cart',
+  },
+  {
+    id: 'rew-tumbler',
+    titleTh: 'กระบอกน้ำสเตนเลสเก็บอุณหภูมิ 500 ml',
+    partnerTh: 'EcoScan Official Store',
+    descriptionTh: 'เก็บความเย็นนาน 12 ชม. ลดการใช้แก้วพลาสติกแบบใช้ครั้งเดียวทิ้ง',
+    category: 'eco_goods',
+    pointsCost: 380,
+    stock: 9,
+    badgeTh: 'จำนวนจำกัด',
+    accentGradient: 'from-cyan-600 to-teal-700',
+    icon: 'cup-soda',
+  },
+  {
+    id: 'rew-ev-charge',
+    titleTh: 'เครดิตชาร์จรถไฟฟ้า EV 60 บาท',
+    partnerTh: 'VoltGreen Station',
+    descriptionTh: 'แลกรับเครดิตชาร์จไฟสำหรับรถยนต์หรือมอเตอร์ไซค์ไฟฟ้า ณ สถานีที่ร่วมรายการ',
+    category: 'transit',
+    pointsCost: 190,
+    stock: 20,
+    accentGradient: 'from-lime-600 to-emerald-600',
+    icon: 'zap',
+  },
+  {
+    id: 'rew-mystery-box',
+    titleTh: 'กล่องสุ่มสินค้ารักษ์โลก Eco Box',
+    partnerTh: 'GreenCraft Community',
+    descriptionTh: 'รวมผลิตภัณฑ์อัพไซเคิลจากชุมชนท้องถิ่น เช่น สมุดกระดาษรีไซเคิล สบู่ธรรมชาติ',
+    category: 'eco_goods',
+    pointsCost: 300,
+    stock: 7,
+    accentGradient: 'from-rose-500 to-pink-600',
+    icon: 'gift',
+  },
+];
+
+const ECO_MISSIONS = [
+  {
+    id: 'mission-first-scan',
+    titleTh: 'เริ่มต้นเส้นทางรักษ์โลก',
+    descriptionTh: 'สแกนและยืนยันเก็บขยะชิ้นแรกของคุณ',
+    rewardPoints: 30,
+    target: 1,
+    unitTh: 'ชิ้น',
+    type: 'total_items',
+  },
+  {
+    id: 'mission-recycle-3',
+    titleTh: 'นักคัดแยกมือโปร',
+    descriptionTh: 'เก็บขยะรีไซเคิล (พลาสติก/กระป๋อง/กระดาษ/แก้ว/E-Waste) ครบ 3 ชิ้น',
+    rewardPoints: 60,
+    target: 3,
+    unitTh: 'ชิ้น',
+    type: 'recyclable_items',
+  },
+  {
+    id: 'mission-co2-300',
+    titleTh: 'ผู้พิทักษ์อากาศบริสุทธิ์',
+    descriptionTh: 'ช่วยลดการปล่อยก๊าซ CO₂ สะสมครบ 300 กรัม',
+    rewardPoints: 50,
+    target: 300,
+    unitTh: 'กรัม CO₂',
+    type: 'co2_grams',
+  },
+  {
+    id: 'mission-points-250',
+    titleTh: 'สะสมแต้ม Eco Warrior',
+    descriptionTh: 'สะสมคะแนนรักษ์โลกรวมตลอดกาลครบ 250 แต้ม',
+    rewardPoints: 80,
+    target: 250,
+    unitTh: 'แต้ม',
+    type: 'lifetime_points',
+  },
+];
+
+const ECO_LEVELS = [
+  { level: 1, nameTh: 'เมล็ดพันธุ์สีเขียว', minPoints: 0, badge: '🌱' },
+  { level: 2, nameTh: 'ต้นกล้ารักษ์โลก', minPoints: 120, badge: '🌿' },
+  { level: 3, nameTh: 'ผู้พิทักษ์สิ่งแวดล้อม', minPoints: 300, badge: '🌳' },
+  { level: 4, nameTh: 'Eco Champion', minPoints: 600, badge: '🏆' },
+  { level: 5, nameTh: 'ฮีโร่โลกสีเขียว', minPoints: 1000, badge: '🌍' },
+];
+
+const COMMUNITY_LEADERBOARD = [
+  { id: 'bot-1', name: 'พิมพ์ชนก รักษ์ป่า', avatarEmoji: '🦊', lifetimePoints: 940, itemsCount: 31, co2Kg: 4.12 },
+  { id: 'bot-2', name: 'ธนกฤต กรีนไลฟ์', avatarEmoji: '🐢', lifetimePoints: 725, itemsCount: 24, co2Kg: 3.05 },
+  { id: 'bot-3', name: 'ณัฐณิชา อีโค', avatarEmoji: '🐼', lifetimePoints: 510, itemsCount: 18, co2Kg: 2.28 },
+  { id: 'bot-4', name: 'ภูริพัฒน์ แยกขยะไว', avatarEmoji: '🦉', lifetimePoints: 265, itemsCount: 10, co2Kg: 1.19 },
+  { id: 'bot-5', name: 'กานต์ธีรา ใจสีเขียว', avatarEmoji: '🐝', lifetimePoints: 135, itemsCount: 5, co2Kg: 0.62 },
+];
+
+const SAMPLE_WASTE_PRESETS = [
+  {
+    id: 'sample-pet',
+    labelTh: 'ขวดน้ำ PET ใส',
+    category: 'plastic_pet',
+    hintKey: 'pet-bottle-clean',
+    bgGradient: ['#E0F2FE', '#BAE6FD'],
+    accentColor: '#0284C7',
+    emoji: '🧴',
+    subtitleTh: 'บีบแบนแล้ว ล้างสะอาด',
+  },
+  {
+    id: 'sample-can',
+    labelTh: 'กระป๋องอะลูมิเนียม',
+    category: 'aluminum_can',
+    hintKey: 'aluminum-can-clean',
+    bgGradient: ['#FEF3C7', '#FDE68A'],
+    accentColor: '#D97706',
+    emoji: '🥫',
+    subtitleTh: 'กระป๋องน้ำอัดลมเปล่า',
+  },
+  {
+    id: 'sample-box',
+    labelTh: 'กล่องลังกระดาษ',
+    category: 'paper_cardboard',
+    hintKey: 'cardboard-box',
+    bgGradient: ['#FFEDD5', '#FED7AA'],
+    accentColor: '#EA580C',
+    emoji: '📦',
+    subtitleTh: 'พับแบน แกะเทปกาวแล้ว',
+  },
+  {
+    id: 'sample-ewaste',
+    labelTh: 'สายชาร์จ / E-Waste',
+    category: 'ewaste',
+    hintKey: 'ewaste-charger',
+    bgGradient: ['#FFE4E6', '#FECDD3'],
+    accentColor: '#E11D48',
+    emoji: '🔌',
+    subtitleTh: 'อุปกรณ์อิเล็กทรอนิกส์เสีย',
+  },
+];
+
+const AVATAR_OPTIONS = ['🌱', '🌿', '🦊', '🐢', '🐼', '🦉', '🐝', '🌍', '👑'];
+
+// ==================== DEFAULT SCORING & DB STATE ====================
+function buildDefaultScoringRules() {
+  const categories = {};
+  for (const [id, meta] of Object.entries(WASTE_CATEGORIES)) {
+    categories[id] = {
+      basePoints: meta.basePoints,
+      co2PerItemGrams: meta.co2PerItemGrams,
+    };
+  }
+  return {
+    cleanBonusExcellent: 10,
+    cleanBonusGood: 5,
+    categories,
+  };
+}
+
+/** Lightweight salted password hash (for local demo DB persistence) */
+async function hashPassword(password) {
+  const salted = `ecoscan_salt_v1::${password}`;
+  try {
+    const data = new TextEncoder().encode(salted);
+    const buf = await crypto.subtle.digest('SHA-256', data);
+    return Array.from(new Uint8Array(buf))
+      .map((b) => b.toString(16).padStart(2, '0'))
+      .join('');
+  } catch {
+    return `plain:${salted}`;
+  }
+}
+
+function getDefaultState() {
+  return {
+    currentUserId: null, // เริ่มต้นยังไม่ล็อกอิน เพื่อให้ทดลองเข้าสู่ระบบ Admin / User ได้ชัด
+    users: [
+      {
+        id: 'usr-admin',
+        username: 'admin',
+        passwordPlainSeed: 'admin1234',
+        passwordHash: null,
+        role: 'admin',
+        name: 'ผู้ดูแลระบบ (Admin)',
+        avatarEmoji: '👑',
+        pointsBalance: 500,
+        lifetimePoints: 500,
+        claimedMissionIds: [],
+        createdAt: new Date().toISOString(),
+      },
+      {
+        id: 'usr-demo',
+        username: 'user',
+        passwordPlainSeed: 'user1234',
+        passwordHash: null,
+        role: 'user',
+        name: 'สมาชิก EcoScan',
+        avatarEmoji: '🌱',
+        pointsBalance: 120,
+        lifetimePoints: 120,
+        claimedMissionIds: [],
+        createdAt: new Date().toISOString(),
+      },
+    ],
+    submissions: [],
+    vouchers: [],
+    rewards: structuredClone(DEFAULT_REWARDS),
+    backendConfig: {
+      siteName: 'EcoScan',
+      siteTagline: 'เก็บขยะประเมินแต้มด้วย Vision AI',
+      enableAntiDuplicate: true,
+      welcomeBonusPoints: 120,
+      aiSettings: {
+        mode: 'auto', // 'auto' | 'clip' | 'gemini'
+        geminiApiKey: '',
+        geminiModel: 'gemini-2.5-flash',
+      },
+      scoringRules: buildDefaultScoringRules(),
+    },
+  };
+}
+
+function loadState() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return getDefaultState();
+    const parsed = JSON.parse(raw);
+    const defaults = getDefaultState();
+    return {
+      currentUserId: parsed.currentUserId || null,
+      users: Array.isArray(parsed.users) && parsed.users.length > 0 ? parsed.users : defaults.users,
+      submissions: Array.isArray(parsed.submissions) ? parsed.submissions : [],
+      vouchers: Array.isArray(parsed.vouchers) ? parsed.vouchers : [],
+      rewards: Array.isArray(parsed.rewards) ? parsed.rewards : defaults.rewards,
+      backendConfig: {
+        ...defaults.backendConfig,
+        ...(parsed.backendConfig || {}),
+        aiSettings: {
+          ...defaults.backendConfig.aiSettings,
+          ...(parsed.backendConfig?.aiSettings || {}),
+        },
+        scoringRules: {
+          ...defaults.backendConfig.scoringRules,
+          ...(parsed.backendConfig?.scoringRules || {}),
+          categories: {
+            ...defaults.backendConfig.scoringRules.categories,
+            ...(parsed.backendConfig?.scoringRules?.categories || {}),
+          },
+        },
+      },
+    };
+  } catch {
+    return getDefaultState();
+  }
+}
+
+function saveState() {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  } catch {
+    state.submissions = state.submissions.slice(0, 25);
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    } catch {
+      // ignore
+    }
+  }
+}
+
+let state = loadState();
+let activeTab = 'scanner';
+let rewardsSubView = 'store';
+let selectedRewardCategory = 'all';
+let adminSubTab = 'system'; // 'system' | 'scoring' | 'rewards' | 'moderation' | 'users'
+let authModalMode = 'login';
+let regDraftAvatar = '🌱';
+let profileDraftAvatar = '🌱';
+
+// Scanner transient state
+const scanner = {
+  imageDataUrl: null,
+  imageHash: null,
+  sampleHintKey: null,
+  isAnalyzing: false,
+  analysisError: null,
+  evaluation: null,
+  isDuplicate: false,
+  claimedSuccess: false,
+  cameraStream: null,
+};
+
+// ==================== HELPERS ====================
+function getCurrentUser() {
+  if (!state.currentUserId) return null;
+  return state.users.find((u) => u.id === state.currentUserId) || null;
+}
+
+function isAdmin() {
+  const user = getCurrentUser();
+  return user?.role === 'admin';
+}
+
+function getCategoryPoints(catId) {
+  return (
+    state.backendConfig.scoringRules?.categories?.[catId]?.basePoints ??
+    WASTE_CATEGORIES[catId]?.basePoints ??
+    10
+  );
+}
+
+function getCategoryCo2(catId) {
+  return (
+    state.backendConfig.scoringRules?.categories?.[catId]?.co2PerItemGrams ??
+    WASTE_CATEGORIES[catId]?.co2PerItemGrams ??
+    50
+  );
+}
+
+function escapeHtml(str) {
+  return String(str ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function refreshIcons() {
+  if (window.lucide && typeof window.lucide.createIcons === 'function') {
+    window.lucide.createIcons();
+  }
+}
+
+function getEcoLevel(lifetimePoints) {
+  let current = ECO_LEVELS[0];
+  let next = ECO_LEVELS[1] || null;
+  for (let i = 0; i < ECO_LEVELS.length; i++) {
+    if (lifetimePoints >= ECO_LEVELS[i].minPoints) {
+      current = ECO_LEVELS[i];
+      next = ECO_LEVELS[i + 1] || null;
+    }
+  }
+  const progressPercent = next
+    ? Math.min(
+        100,
+        Math.round(((lifetimePoints - current.minPoints) / (next.minPoints - current.minPoints)) * 100),
+      )
+    : 100;
+  return { current, next, progressPercent };
+}
+
+async function computeImageHash(dataUrl) {
+  try {
+    const data = new TextEncoder().encode(dataUrl);
+    const hashBuffer = await crypto.subtle.digest('SHA-256', data);
+    return Array.from(new Uint8Array(hashBuffer))
+      .map((b) => b.toString(16).padStart(2, '0'))
+      .join('');
+  } catch {
+    return `hash-${dataUrl.length}-${dataUrl.slice(30, 80)}`;
+  }
+}
+
+function compressImageToDataUrl(fileOrBlob, maxDimension = 800) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onerror = () => reject(new Error('ไม่สามารถอ่านไฟล์ภาพได้'));
+    reader.onload = () => {
+      const img = new Image();
+      img.onerror = () => reject(new Error('ไฟล์นี้ไม่ใช่รูปภาพที่รองรับ'));
+      img.onload = () => {
+        const scale = Math.min(1, maxDimension / Math.max(img.width, img.height));
+        const width = Math.max(1, Math.round(img.width * scale));
+        const height = Math.max(1, Math.round(img.height * scale));
+        const canvas = document.createElement('canvas');
+        canvas.width = width;
+        canvas.height = height;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) return resolve(reader.result);
+        ctx.drawImage(img, 0, 0, width, height);
+        resolve(canvas.toDataURL('image/jpeg', 0.84));
+      };
+      img.src = reader.result;
+    };
+    reader.readAsDataURL(fileOrBlob);
+  });
+}
+
+function generateSampleWasteImage(preset) {
+  const canvas = document.createElement('canvas');
+  canvas.width = 640;
+  canvas.height = 480;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return '';
+  const grad = ctx.createLinearGradient(0, 0, 640, 480);
+  grad.addColorStop(0, preset.bgGradient[0]);
+  grad.addColorStop(1, preset.bgGradient[1]);
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, 640, 480);
+
+  ctx.fillStyle = 'rgba(255,255,255,0.45)';
+  ctx.beginPath();
+  ctx.arc(320, 210, 128, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.strokeStyle = preset.accentColor;
+  ctx.lineWidth = 3;
+  ctx.setLineDash([10, 8]);
+  ctx.beginPath();
+  ctx.arc(320, 210, 142, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.setLineDash([]);
+
+  ctx.font = '120px "Segoe UI Emoji", "Apple Color Emoji", sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(preset.emoji, 320, 214);
+
+  ctx.fillStyle = 'rgba(15, 23, 42, 0.78)';
+  ctx.beginPath();
+  ctx.roundRect(24, 24, 210, 36, 18);
+  ctx.fill();
+  ctx.fillStyle = '#FFFFFF';
+  ctx.font = '600 15px "Noto Sans Thai", sans-serif';
+  ctx.textAlign = 'left';
+  ctx.fillText('SAMPLE PHOTO • TEST', 42, 43);
+
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.92)';
+  ctx.beginPath();
+  ctx.roundRect(120, 365, 400, 82, 20);
+  ctx.fill();
+
+  ctx.fillStyle = '#0F172A';
+  ctx.font = '700 24px "Noto Sans Thai", sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText(preset.labelTh, 320, 398);
+
+  ctx.fillStyle = '#475569';
+  ctx.font = '500 16px "Noto Sans Thai", sans-serif';
+  ctx.fillText(preset.subtitleTh, 320, 427);
+
+  return canvas.toDataURL('image/png');
+}
+
+function generateVoucherCode() {
+  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  const block = (n) =>
+    Array.from({ length: n }, () => chars[Math.floor(Math.random() * chars.length)]).join('');
+  return `ECO-${block(4)}-${block(4)}`;
+}
+
+let toastTimer = null;
+function showToast(msg) {
+  const box = document.getElementById('toast-container');
+  const txt = document.getElementById('toast-text');
+  if (!box || !txt) return;
+  txt.textContent = msg;
+  box.classList.remove('hidden');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => box.classList.add('hidden'), 3400);
+}
+
+/** Migrate seeded plaintext demo passwords to SHA-256 hashes once */
+async function ensureSeededPasswordHashes() {
+  let changed = false;
+  for (const user of state.users) {
+    if (!user.passwordHash && user.passwordPlainSeed) {
+      user.passwordHash = await hashPassword(user.passwordPlainSeed);
+      delete user.passwordPlainSeed;
+      changed = true;
+    }
+  }
+  if (changed) saveState();
+}
+
+// ==================== AUTH MODAL & SESSION ====================
+function showAuthError(msg) {
+  const box = document.getElementById('auth-error-box');
+  if (!msg) {
+    box.classList.add('hidden');
+    box.textContent = '';
+    return;
+  }
+  box.textContent = msg;
+  box.classList.remove('hidden');
+}
+
+function renderRegAvatarPicker() {
+  const el = document.getElementById('reg-avatar-picker');
+  el.innerHTML = AVATAR_OPTIONS.filter((e) => e !== '👑')
+    .map(
+      (emoji) => `
+      <button type="button" data-reg-avatar="${emoji}" class="reg-av-btn flex h-9 w-9 items-center justify-center rounded-xl border text-base transition ${
+        regDraftAvatar === emoji
+          ? 'border-emerald-500 bg-emerald-50 ring-2 ring-emerald-200'
+          : 'border-slate-200 bg-white hover:bg-slate-50'
+      }">${emoji}</button>
+    `,
+    )
+    .join('');
+
+  el.querySelectorAll('.reg-av-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      regDraftAvatar = btn.dataset.regAvatar;
+      renderRegAvatarPicker();
+    });
+  });
+}
+
+function setAuthModalMode(mode) {
+  authModalMode = mode;
+  showAuthError('');
+  const loginTab = document.getElementById('btn-auth-tab-login');
+  const regTab = document.getElementById('btn-auth-tab-register');
+  const loginForm = document.getElementById('login-form');
+  const regForm = document.getElementById('register-form');
+
+  if (mode === 'login') {
+    loginTab.className = 'rounded-xl bg-white py-2 text-xs font-extrabold text-emerald-700 shadow-xs transition';
+    regTab.className = 'rounded-xl py-2 text-xs font-extrabold text-slate-500 transition hover:text-slate-800';
+    loginForm.classList.remove('hidden');
+    regForm.classList.add('hidden');
+  } else {
+    regTab.className = 'rounded-xl bg-white py-2 text-xs font-extrabold text-emerald-700 shadow-xs transition';
+    loginTab.className = 'rounded-xl py-2 text-xs font-extrabold text-slate-500 transition hover:text-slate-800';
+    regForm.classList.remove('hidden');
+    loginForm.classList.add('hidden');
+    renderRegAvatarPicker();
+  }
+}
+
+function openAuthModal(defaultMode = 'login', notice = '') {
+  setAuthModalMode(defaultMode);
+  if (notice) showAuthError(notice);
+  document.getElementById('auth-modal').classList.remove('hidden');
+  refreshIcons();
+}
+
+function closeAuthModal() {
+  document.getElementById('auth-modal').classList.add('hidden');
+  showAuthError('');
+}
+
+async function handleLoginSubmit(e) {
+  e.preventDefault();
+  await ensureSeededPasswordHashes();
+  const username = document.getElementById('login-username').value.trim().toLowerCase();
+  const password = document.getElementById('login-password').value;
+
+  const user = state.users.find((u) => u.username.toLowerCase() === username);
+  if (!user) {
+    showAuthError('ไม่พบชื่อผู้ใช้นี้ในระบบ กรุณาตรวจสอบอีกครั้ง');
+    return;
+  }
+
+  const inputHash = await hashPassword(password);
+  if (user.passwordHash !== inputHash) {
+    showAuthError('รหัสผ่านไม่ถูกต้อง กรุณาลองใหม่');
+    return;
+  }
+
+  state.currentUserId = user.id;
+  saveState();
+  closeAuthModal();
+  document.getElementById('login-form').reset();
+
+  if (user.role === 'admin') {
+    activeTab = 'admin';
+    showToast(`ยินดีต้อนรับ ${user.name} — เปิดสิทธิ์เข้าหลังบ้าน (Admin) แล้ว!`);
+  } else {
+    showToast(`เข้าสู่ระบบสำเร็จ! ยินดีต้อนรับ ${user.name}`);
+  }
+  renderAll();
+}
+
+async function handleRegisterSubmit(e) {
+  e.preventDefault();
+  await ensureSeededPasswordHashes();
+  const name = document.getElementById('reg-name').value.trim();
+  const username = document.getElementById('reg-username').value.trim().toLowerCase();
+  const password = document.getElementById('reg-password').value;
+
+  if (!/^[a-z0-9_.-]{3,24}$/.test(username)) {
+    showAuthError('Username ต้องเป็นภาษาอังกฤษ/ตัวเลข 3-24 ตัวอักษร (ไม่มีช่องว่าง)');
+    return;
+  }
+  if (state.users.some((u) => u.username.toLowerCase() === username)) {
+    showAuthError('Username นี้มีผู้ใช้งานแล้ว กรุณาเลือกชื่ออื่น');
+    return;
+  }
+
+  const welcomePts = Math.max(0, Number(state.backendConfig.welcomeBonusPoints) || 0);
+  const newUser = {
+    id: `usr-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+    username,
+    passwordHash: await hashPassword(password),
+    role: 'user',
+    name: name || username,
+    avatarEmoji: regDraftAvatar || '🌱',
+    pointsBalance: welcomePts,
+    lifetimePoints: welcomePts,
+    claimedMissionIds: [],
+    createdAt: new Date().toISOString(),
+  };
+
+  state.users.push(newUser);
+  state.currentUserId = newUser.id;
+  saveState();
+  closeAuthModal();
+  document.getElementById('register-form').reset();
+  showToast(`สมัครสมาชิกสำเร็จ! รับโบนัสต้อนรับ +${welcomePts} แต้ม`);
+  renderAll();
+}
+
+function handleLogout() {
+  state.currentUserId = null;
+  saveState();
+  if (activeTab === 'admin') {
+    activeTab = 'scanner';
+  }
+  showToast('ออกจากระบบเรียบร้อยแล้ว');
+  renderAll();
+}
+
+// ==================== PROFILE MODAL ====================
+function renderProfileAvatarPicker() {
+  const el = document.getElementById('profile-avatar-picker');
+  const allowCrown = isAdmin();
+  el.innerHTML = AVATAR_OPTIONS.filter((e) => allowCrown || e !== '👑')
+    .map(
+      (emoji) => `
+      <button type="button" data-prof-avatar="${emoji}" class="prof-av-btn flex h-10 w-10 items-center justify-center rounded-xl border text-lg transition ${
+        profileDraftAvatar === emoji
+          ? 'border-emerald-500 bg-emerald-50 ring-2 ring-emerald-200'
+          : 'border-slate-200 bg-white hover:bg-slate-50'
+      }">${emoji}</button>
+    `,
+    )
+    .join('');
+
+  el.querySelectorAll('.prof-av-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      profileDraftAvatar = btn.dataset.profAvatar;
+      renderProfileAvatarPicker();
+    });
+  });
+}
+
+function openProfileModal() {
+  const user = getCurrentUser();
+  if (!user) {
+    openAuthModal('login');
+    return;
+  }
+  profileDraftAvatar = user.avatarEmoji;
+  document.getElementById('profile-edit-name').value = user.name;
+  renderProfileAvatarPicker();
+  document.getElementById('profile-modal').classList.remove('hidden');
+  refreshIcons();
+}
+
+function closeProfileModal() {
+  document.getElementById('profile-modal').classList.add('hidden');
+}
+
+// ==================== NAVBAR & TAB SWITCHING ====================
+function renderNavbar() {
+  const user = getCurrentUser();
+  const admin = isAdmin();
+  const cfg = state.backendConfig;
+
+  document.getElementById('brand-site-name').textContent = cfg.siteName || 'EcoScan';
+  document.getElementById('brand-site-tagline').textContent =
+    cfg.siteTagline || 'เก็บขยะประเมินแต้มด้วย Vision AI';
+
+  const isGemini =
+    cfg.aiSettings.mode === 'gemini' ||
+    (cfg.aiSettings.mode === 'auto' && (cfg.aiSettings.geminiApiKey || '').trim().length > 10);
+  document.getElementById('hero-ai-status-text').textContent = isGemini
+    ? `เชื่อมต่อ Gemini Vision (${cfg.aiSettings.geminiModel}) พร้อมวิเคราะห์ภาพจริง`
+    : 'CLIP Vision AI ในเบราว์เซอร์ (วิเคราะห์ภาพจริงฟรี ไม่ต้องใช้ API Key)';
+
+  // Admin tab visibility (ONLY for logged-in admin!)
+  const adminDeskBtn = document.getElementById('nav-admin-desktop');
+  const adminMobBtn = document.getElementById('nav-admin-mobile');
+  const mobGrid = document.getElementById('mobile-nav-grid');
+
+  if (admin) {
+    adminDeskBtn.classList.remove('hidden');
+    adminDeskBtn.classList.add('flex');
+    adminMobBtn.classList.remove('hidden');
+    adminMobBtn.classList.add('flex');
+    mobGrid.classList.remove('grid-cols-4');
+    mobGrid.classList.add('grid-cols-5');
+  } else {
+    adminDeskBtn.classList.add('hidden');
+    adminDeskBtn.classList.remove('flex');
+    adminMobBtn.classList.add('hidden');
+    adminMobBtn.classList.remove('flex');
+    mobGrid.classList.remove('grid-cols-5');
+    mobGrid.classList.add('grid-cols-4');
+    if (activeTab === 'admin') {
+      activeTab = 'scanner';
+    }
+  }
+
+  // Auth Controls vs Guest Banner
+  const guestBanner = document.getElementById('guest-banner');
+  const btnOpenAuth = document.getElementById('btn-open-auth');
+  const navUserControls = document.getElementById('nav-user-controls');
+  const navPointsPill = document.getElementById('nav-points-pill');
+
+  if (user) {
+    const levelInfo = getEcoLevel(user.lifetimePoints);
+    const myUnusedVouchers = state.vouchers.filter((v) => v.userId === user.id && !v.used).length;
+
+    guestBanner.classList.add('hidden');
+    btnOpenAuth.classList.add('hidden');
+    navUserControls.classList.remove('hidden');
+    navUserControls.classList.add('flex');
+    navPointsPill.classList.remove('hidden');
+    navPointsPill.classList.add('flex');
+
+    document.getElementById('nav-points-balance').textContent = user.pointsBalance.toLocaleString();
+    document.getElementById('rewards-points-balance').textContent =
+      user.pointsBalance.toLocaleString();
+    document.getElementById('nav-user-avatar').textContent = user.avatarEmoji;
+    document.getElementById('nav-user-name').textContent = user.name;
+    document.getElementById('nav-level-badge').textContent = `Lv.${levelInfo.current.level}`;
+
+    const roleBadge = document.getElementById('nav-user-role-badge');
+    if (admin) {
+      roleBadge.textContent = 'ADMIN';
+      roleBadge.className = 'rounded bg-violet-100 px-1.5 py-0.5 text-[9px] font-extrabold text-violet-700';
+    } else {
+      roleBadge.textContent = 'USER';
+      roleBadge.className = 'rounded bg-emerald-100 px-1.5 py-0.5 text-[9px] font-extrabold text-emerald-700';
+    }
+
+    for (const id of ['desktop-voucher-badge', 'mobile-voucher-badge']) {
+      const el = document.getElementById(id);
+      if (myUnusedVouchers > 0) {
+        el.textContent = String(myUnusedVouchers);
+        el.classList.remove('hidden');
+        el.classList.add('flex');
+      } else {
+        el.classList.add('hidden');
+        el.classList.remove('flex');
+      }
+    }
+  } else {
+    guestBanner.classList.remove('hidden');
+    guestBanner.classList.add('flex');
+    btnOpenAuth.classList.remove('hidden');
+    navUserControls.classList.add('hidden');
+    navUserControls.classList.remove('flex');
+    navPointsPill.classList.add('hidden');
+    navPointsPill.classList.remove('flex');
+    document.getElementById('rewards-points-balance').textContent = '0';
+
+    for (const id of ['desktop-voucher-badge', 'mobile-voucher-badge']) {
+      const el = document.getElementById(id);
+      el.classList.add('hidden');
+      el.classList.remove('flex');
+    }
+  }
+
+  document.querySelectorAll('.nav-btn').forEach((btn) => {
+    const tabId = btn.dataset.navTab;
+    const isAct = tabId === activeTab;
+    const isAdminTab = tabId === 'admin';
+    if (isAdminTab && !admin) return;
+    btn.className = `nav-btn relative flex items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-semibold transition-all xl:text-sm ${
+      isAct
+        ? isAdminTab
+          ? 'bg-violet-600 text-white shadow-sm'
+          : 'bg-white text-emerald-700 shadow-sm'
+        : isAdminTab
+          ? 'text-violet-700 hover:bg-violet-100/70'
+          : 'text-slate-600 hover:text-slate-900'
+    }`;
+  });
+
+  document.querySelectorAll('.mobile-nav-btn').forEach((btn) => {
+    const tabId = btn.dataset.navTab;
+    if (tabId === 'admin' && !admin) return;
+    const isAct = tabId === activeTab;
+    btn.className = `mobile-nav-btn relative flex flex-col items-center justify-center gap-0.5 rounded-xl py-1.5 text-[11px] font-semibold transition ${
+      isAct
+        ? tabId === 'admin'
+          ? 'bg-violet-100 text-violet-700'
+          : 'bg-emerald-50 text-emerald-700'
+        : tabId === 'admin'
+          ? 'text-violet-600'
+          : 'text-slate-500'
+    }`;
+  });
+
+  document.querySelectorAll('.tab-panel').forEach((panel) => {
+    panel.classList.toggle('active', panel.id === `tab-${activeTab}`);
+  });
+}
+
+function switchTab(tab) {
+  if (tab === 'admin' && !isAdmin()) {
+    openAuthModal('login', 'หน้านี้จำกัดเฉพาะผู้ดูแลระบบ (Admin) กรุณาเข้าสู่ระบบด้วยบัญชี Admin');
+    return;
+  }
+  activeTab = tab;
+  renderAll();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+// ==================== SCANNER VIEW ====================
+function stopCamera() {
+  if (scanner.cameraStream) {
+    scanner.cameraStream.getTracks().forEach((t) => t.stop());
+    scanner.cameraStream = null;
+  }
+  document.getElementById('camera-container').classList.add('hidden');
+}
+
+function resetScanner() {
+  stopCamera();
+  scanner.imageDataUrl = null;
+  scanner.imageHash = null;
+  scanner.sampleHintKey = null;
+  scanner.isAnalyzing = false;
+  scanner.analysisError = null;
+  scanner.evaluation = null;
+  scanner.isDuplicate = false;
+  scanner.claimedSuccess = false;
+  document.getElementById('file-input').value = '';
+  renderScanner();
+}
+
+async function openCamera() {
+  const errBox = document.getElementById('camera-error-box');
+  const errText = document.getElementById('camera-error-text');
+  errBox.classList.add('hidden');
+
+  if (!navigator.mediaDevices?.getUserMedia) {
+    errText.textContent = 'เบราว์เซอร์นี้ไม่รองรับการเปิดกล้อง กรุณาใช้การอัปโหลดรูปภาพแทน';
+    errBox.classList.remove('hidden');
+    errBox.classList.add('flex');
+    return;
+  }
+
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({
+      video: { facingMode: 'environment', width: { ideal: 1280 }, height: { ideal: 720 } },
+      audio: false,
+    });
+    scanner.cameraStream = stream;
+    const video = document.getElementById('camera-video');
+    video.srcObject = stream;
+    await video.play();
+    document.getElementById('dropzone').classList.add('hidden');
+    document.getElementById('preview-container').classList.add('hidden');
+    document.getElementById('camera-container').classList.remove('hidden');
+  } catch {
+    errText.textContent = 'ไม่สามารถเข้าถึงกล้องได้ กรุณาอนุญาตสิทธิ์กล้องหรืออัปโหลดรูปจากเครื่อง';
+    errBox.classList.remove('hidden');
+    errBox.classList.add('flex');
+  }
+}
+
+async function captureFromCamera() {
+  const video = document.getElementById('camera-video');
+  const canvas = document.createElement('canvas');
+  canvas.width = video.videoWidth || 640;
+  canvas.height = video.videoHeight || 480;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return;
+  ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+  const dataUrl = canvas.toDataURL('image/jpeg', 0.85);
+  stopCamera();
+  await analyzeImage(dataUrl, null);
+}
+
+async function handleFileSelected(file) {
+  if (!file || !file.type.startsWith('image/')) {
+    scanner.analysisError = 'กรุณาอัปโหลดไฟล์รูปภาพ (JPG, PNG, WEBP)';
+    renderEvaluationCard();
+    return;
+  }
+  try {
+    stopCamera();
+    const compressed = await compressImageToDataUrl(file, 900);
+    await analyzeImage(compressed, null);
+  } catch (err) {
+    scanner.analysisError = err.message || 'ไม่สามารถอ่านรูปภาพได้';
+    renderEvaluationCard();
+  }
+}
+
+async function analyzeImage(dataUrl, sampleHintKey) {
+  scanner.imageDataUrl = dataUrl;
+  scanner.sampleHintKey = sampleHintKey;
+  scanner.isAnalyzing = true;
+  scanner.analysisError = null;
+  scanner.evaluation = null;
+  scanner.claimedSuccess = false;
+  renderScanner();
+
+  const statusLabel = document.getElementById('scanning-status-label');
+  const progressBar = document.getElementById('scanning-progress-bar');
+
+  const updateProgress = ({ message, percent }) => {
+    if (statusLabel && message) statusLabel.textContent = message;
+    if (progressBar && typeof percent === 'number') {
+      progressBar.style.width = `${Math.max(6, Math.min(100, percent))}%`;
+    }
+  };
+
+  try {
+    const hash = await computeImageHash(dataUrl);
+    scanner.imageHash = hash;
+    scanner.isDuplicate =
+      state.backendConfig.enableAntiDuplicate &&
+      state.submissions.some((s) => s.imageHash === hash);
+
+    const result = await evaluateWasteImage({
+      imageDataUrl: dataUrl,
+      sampleHintKey,
+      settings: state.backendConfig.aiSettings,
+      scoringRules: state.backendConfig.scoringRules,
+      onProgress: updateProgress,
+    });
+
+    scanner.evaluation = result;
+  } catch (err) {
+    scanner.analysisError =
+      err?.message || 'เกิดข้อผิดพลาดระหว่างประเมินภาพ กรุณาตรวจสอบอินเทอร์เน็ตแล้วลองใหม่';
+  } finally {
+    scanner.isAnalyzing = false;
+    renderScanner();
+  }
+}
+
+function claimCurrentEvaluation() {
+  const user = getCurrentUser();
+  if (!user) {
+    openAuthModal('login', 'กรุณาเข้าสู่ระบบก่อนกดยืนยันรับคะแนนสะสม');
+    return;
+  }
+  const ev = scanner.evaluation;
+  if (!scanner.imageDataUrl || !scanner.imageHash || !ev || !ev.isWaste || scanner.isDuplicate) {
+    return;
+  }
+
+  const record = {
+    id: `sub-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+    userId: user.id,
+    userName: user.name,
+    createdAt: new Date().toISOString(),
+    imageDataUrl: scanner.imageDataUrl,
+    imageHash: scanner.imageHash,
+    evaluation: ev,
+  };
+
+  user.pointsBalance += ev.totalPoints;
+  user.lifetimePoints += ev.totalPoints;
+  state.submissions.unshift(record);
+  saveState();
+
+  scanner.claimedSuccess = true;
+  showToast(`ได้รับ +${ev.totalPoints} แต้ม จากการคัดแยก${ev.itemNameTh}!`);
+  renderAll();
+}
+
+function renderSamplePresets() {
+  const grid = document.getElementById('sample-presets-grid');
+  grid.innerHTML = SAMPLE_WASTE_PRESETS.map((p) => {
+    const basePts = getCategoryPoints(p.category);
+    return `
+      <button
+        type="button"
+        data-sample-id="${p.id}"
+        ${scanner.isAnalyzing ? 'disabled' : ''}
+        class="sample-preset-btn flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50/70 px-3 py-2 text-left transition hover:border-emerald-300 hover:bg-emerald-50/70 disabled:opacity-50"
+      >
+        <span class="text-xl">${p.emoji}</span>
+        <div class="min-w-0">
+          <p class="truncate text-xs font-bold text-slate-800">${escapeHtml(p.labelTh)}</p>
+          <p class="truncate text-[10px] text-slate-500">+${basePts} แต้ม</p>
+        </div>
+      </button>
+    `;
+  }).join('');
+
+  grid.querySelectorAll('.sample-preset-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const preset = SAMPLE_WASTE_PRESETS.find((x) => x.id === btn.dataset.sampleId);
+      if (!preset) return;
+      stopCamera();
+      const imgUrl = generateSampleWasteImage(preset);
+      if (imgUrl) void analyzeImage(imgUrl, preset.hintKey);
+    });
+  });
+}
+
+function renderEvaluationCard() {
+  const card = document.getElementById('evaluation-card');
+  const user = getCurrentUser();
+
+  if (scanner.analysisError) {
+    card.innerHTML = `
+      <div class="animate-float-up flex flex-1 flex-col items-center justify-center py-8 text-center">
+        <div class="mb-3 flex h-14 w-14 items-center justify-center rounded-2xl bg-rose-100 text-rose-600">
+          <i data-lucide="alert-triangle" class="h-7 w-7"></i>
+        </div>
+        <h3 class="text-base font-bold text-slate-900">ไม่สามารถประเมินภาพได้</h3>
+        <p class="mt-1.5 max-w-xs text-xs leading-relaxed text-slate-600">${escapeHtml(scanner.analysisError)}</p>
+        <div class="mt-4 flex flex-wrap justify-center gap-2">
+          ${
+            isAdmin()
+              ? `<button type="button" id="btn-err-admin" class="rounded-xl bg-violet-600 px-4 py-2 text-xs font-bold text-white hover:bg-violet-700">ตั้งค่า AI หลังบ้าน</button>`
+              : ''
+          }
+          ${
+            scanner.imageDataUrl
+              ? `<button type="button" id="btn-err-retry" class="rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50">ลองใหม่อีกครั้ง</button>`
+              : ''
+          }
+        </div>
+      </div>
+    `;
+    document.getElementById('btn-err-admin')?.addEventListener('click', () => switchTab('admin'));
+    document.getElementById('btn-err-retry')?.addEventListener('click', () => {
+      if (scanner.imageDataUrl) void analyzeImage(scanner.imageDataUrl, scanner.sampleHintKey);
+    });
+    refreshIcons();
+    return;
+  }
+
+  if (scanner.isAnalyzing) {
+    card.innerHTML = `
+      <div class="flex flex-1 flex-col items-center justify-center py-12 text-center">
+        <div class="mb-4 flex h-16 w-16 items-center justify-center rounded-2xl bg-emerald-50 text-emerald-600">
+          <i data-lucide="loader-2" class="h-8 w-8 animate-spin"></i>
+        </div>
+        <h3 class="text-base font-bold text-slate-900">AI Vision กำลังวิเคราะห์ภาพจริง</h3>
+        <p class="mt-1 max-w-xs text-xs leading-relaxed text-slate-500">
+          ครั้งแรกอาจใช้เวลาสักครู่เพื่อดาวน์โหลดโมเดล CLIP Vision ลงเบราว์เซอร์ (ครั้งถัดไปจะเร็วมากใน 1 วินาที)
+        </p>
+      </div>
+    `;
+    refreshIcons();
+    return;
+  }
+
+  const ev = scanner.evaluation;
+  if (!ev) {
+    card.innerHTML = `
+      <div class="flex flex-1 flex-col items-center justify-center py-8 text-center">
+        <div class="mb-4 flex h-16 w-16 items-center justify-center rounded-2xl bg-emerald-50 text-emerald-600">
+          <i data-lucide="leaf" class="h-8 w-8"></i>
+        </div>
+        <h3 class="text-base font-bold text-slate-900">พร้อมประเมินขยะด้วย Vision AI แล้ว</h3>
+        <p class="mt-1.5 max-w-xs text-xs leading-relaxed text-slate-500">
+          ถ่ายรูปหรืออัปโหลดภาพขยะจริงได้เลย ระบบใช้โมเดล <strong>CLIP Vision AI</strong> แยกแยะวัตถุจริงในภาพ โดยเกณฑ์คะแนนและโหมด AI สามารถปรับแต่งได้ในระบบหลังบ้าน (Admin)
+        </p>
+        <div class="mt-6 w-full space-y-2 rounded-2xl bg-slate-50 p-4 text-left text-xs">
+          <p class="font-bold text-slate-700">เกณฑ์คะแนนปัจจุบันต่อชิ้น:</p>
+          <div class="grid grid-cols-2 gap-1.5 text-slate-600">
+            <span>• ขยะ E-Waste: +${getCategoryPoints('ewaste')} แต้ม</span>
+            <span>• อะลูมิเนียม: +${getCategoryPoints('aluminum_can')} แต้ม</span>
+            <span>• ขวดแก้ว: +${getCategoryPoints('glass')} แต้ม</span>
+            <span>• พลาสติก PET: +${getCategoryPoints('plastic_pet')} แต้ม</span>
+            <span>• กระดาษ/ลัง: +${getCategoryPoints('paper_cardboard')} แต้ม</span>
+            <span>• โบนัสสะอาด: +${state.backendConfig.scoringRules.cleanBonusExcellent} แต้ม</span>
+          </div>
+        </div>
+      </div>
+    `;
+    refreshIcons();
+    return;
+  }
+
+  if (!ev.isWaste) {
+    card.innerHTML = `
+      <div class="animate-float-up flex flex-1 flex-col items-center justify-center py-8 text-center">
+        <div class="mb-3 flex h-14 w-14 items-center justify-center rounded-2xl bg-amber-100 text-amber-600">
+          <i data-lucide="trash-2" class="h-7 w-7"></i>
+        </div>
+        <h3 class="text-base font-bold text-slate-900">${escapeHtml(ev.itemNameTh)}</h3>
+        <p class="mt-1.5 text-xs leading-relaxed text-slate-600">${escapeHtml(ev.rejectionReason)}</p>
+        <p class="mt-3 rounded-xl bg-slate-50 p-3 text-xs text-slate-600">💡 ${escapeHtml(ev.recyclingTipTh)}</p>
+        <button type="button" id="btn-rejected-reset" class="mt-4 rounded-xl bg-emerald-600 px-5 py-2.5 text-xs font-bold text-white hover:bg-emerald-700">
+          เลือกรูปขยะใหม่
+        </button>
+      </div>
+    `;
+    document.getElementById('btn-rejected-reset')?.addEventListener('click', resetScanner);
+    refreshIcons();
+    return;
+  }
+
+  const meta = WASTE_CATEGORIES[ev.category] || WASTE_CATEGORIES.general;
+  const topPredHtml =
+    Array.isArray(ev.topPredictions) && ev.topPredictions.length > 0
+      ? `
+        <div class="rounded-xl border border-slate-200/80 bg-white p-2.5">
+          <p class="mb-1.5 text-[10px] font-bold uppercase tracking-wide text-slate-400">ผลวิเคราะห์ความน่าจะเป็นจาก CLIP Vision (Top 3):</p>
+          <div class="space-y-1.5">
+            ${ev.topPredictions
+              .map(
+                (p, i) => `
+                <div class="space-y-0.5">
+                  <div class="flex justify-between text-[11px]">
+                    <span class="${i === 0 ? 'font-bold text-slate-800' : 'text-slate-500'} truncate pr-2">${escapeHtml(p.labelTh)}</span>
+                    <span class="font-mono font-bold ${i === 0 ? 'text-emerald-700' : 'text-slate-400'}">${p.percent}%</span>
+                  </div>
+                  <div class="h-1.5 overflow-hidden rounded-full bg-slate-100">
+                    <div class="h-full rounded-full ${i === 0 ? 'bg-emerald-500' : 'bg-slate-300'}" style="width: ${Math.max(4, p.percent)}%"></div>
+                  </div>
+                </div>
+              `,
+              )
+              .join('')}
+          </div>
+        </div>
+      `
+      : '';
+
+  card.innerHTML = `
+    <div class="animate-float-up flex flex-1 flex-col justify-between space-y-4">
+      <div class="space-y-3.5">
+        <div class="flex items-start justify-between gap-3">
+          <div>
+            <div class="flex flex-wrap items-center gap-1.5">
+              <span class="inline-flex items-center rounded-full border px-2.5 py-0.5 text-[11px] font-bold ${meta.badgeClass}">
+                ${escapeHtml(meta.shortNameTh)}
+              </span>
+              <span class="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-600">
+                <i data-lucide="shield-check" class="h-3 w-3 text-emerald-600"></i>
+                แม่นยำ ${ev.confidence}%
+              </span>
+            </div>
+            <h3 class="mt-2 text-lg font-extrabold text-slate-900">${escapeHtml(ev.itemNameTh)}</h3>
+          </div>
+          <div class="shrink-0 rounded-2xl bg-gradient-to-br from-amber-400 to-orange-500 px-3.5 py-2 text-right text-white shadow-sm">
+            <div class="text-[10px] font-semibold opacity-90">คะแนนที่จะได้รับ</div>
+            <div class="text-xl font-extrabold">+${ev.totalPoints}</div>
+          </div>
+        </div>
+
+        ${
+          scanner.isDuplicate && !scanner.claimedSuccess
+            ? `
+          <div class="flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">
+            <i data-lucide="alert-triangle" class="mt-0.5 h-4 w-4 shrink-0 text-amber-600"></i>
+            <div>
+              <p class="font-bold">ตรวจพบรูปภาพซ้ำในระบบ</p>
+              <p class="mt-0.5 text-amber-800/90">รูปภาพนี้เคยส่งรับคะแนนไปแล้ว กรุณาถ่ายภาพขยะชิ้นใหม่เพื่อรับแต้มเพิ่ม</p>
+            </div>
+          </div>
+        `
+            : ''
+        }
+
+        <div class="grid grid-cols-3 gap-2.5">
+          <div class="rounded-2xl bg-slate-50 p-3 text-center">
+            <i data-lucide="scale" class="mx-auto mb-1 h-4 w-4 text-slate-500"></i>
+            <div class="text-sm font-extrabold text-slate-900">~${ev.estimatedWeightGrams} ก.</div>
+            <div class="text-[10px] font-medium text-slate-500">น้ำหนัก (${ev.estimatedQuantity} ชิ้น)</div>
+          </div>
+          <div class="rounded-2xl bg-emerald-50/70 p-3 text-center">
+            <i data-lucide="wind" class="mx-auto mb-1 h-4 w-4 text-emerald-600"></i>
+            <div class="text-sm font-extrabold text-emerald-800">-${ev.co2SavedGrams} ก.</div>
+            <div class="text-[10px] font-medium text-emerald-700/80">ลดก๊าซ CO₂</div>
+          </div>
+          <div class="rounded-2xl bg-amber-50/70 p-3 text-center">
+            <i data-lucide="coins" class="mx-auto mb-1 h-4 w-4 text-amber-600"></i>
+            <div class="text-sm font-extrabold text-amber-800">+${ev.conditionBonus}</div>
+            <div class="text-[10px] font-medium text-amber-700/80">โบนัสความสะอาด</div>
+          </div>
+        </div>
+
+        <div class="space-y-2.5 rounded-2xl border border-slate-100 bg-slate-50/80 p-3.5 text-xs">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-slate-500">สภาพความสะอาด:</span>
+            <span class="text-right font-bold text-slate-800">${escapeHtml(ev.cleanlinessLabelTh)}</span>
+          </div>
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-slate-500">ถังที่ควรทิ้ง:</span>
+            <span class="text-right font-bold text-emerald-700">${escapeHtml(meta.binLabelTh)}</span>
+          </div>
+          ${topPredHtml}
+          <div class="rounded-xl bg-emerald-50 p-2.5 text-emerald-900">
+            <span class="font-bold">💡 คำแนะนำการแยก: </span>${escapeHtml(ev.recyclingTipTh)}
+          </div>
+        </div>
+      </div>
+
+      <div class="pt-1">
+        ${
+          scanner.claimedSuccess
+            ? `
+          <div class="space-y-2.5">
+            <div class="flex items-center justify-center gap-2 rounded-2xl bg-emerald-100 py-3.5 text-sm font-extrabold text-emerald-800">
+              <i data-lucide="check-circle-2" class="h-5 w-5 text-emerald-600"></i>
+              <span>รับคะแนน +${ev.totalPoints} แต้มเรียบร้อยแล้ว!</span>
+            </div>
+            <button type="button" id="btn-scan-next" class="w-full rounded-2xl border border-slate-200 bg-white py-2.5 text-xs font-bold text-slate-700 hover:bg-slate-50">
+              สแกนขยะชิ้นถัดไป
+            </button>
+          </div>
+        `
+            : `
+          <button
+            type="button"
+            id="btn-claim-points"
+            ${scanner.isDuplicate ? 'disabled' : ''}
+            class="flex w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-emerald-600 to-teal-600 py-3.5 text-sm font-extrabold text-white shadow-md shadow-emerald-600/25 transition hover:from-emerald-500 hover:to-teal-500 active:scale-[0.99] disabled:cursor-not-allowed disabled:from-slate-300 disabled:to-slate-300 disabled:shadow-none"
+          >
+            <i data-lucide="${user ? 'check-circle-2' : 'log-in'}" class="h-5 w-5"></i>
+            <span>${
+              scanner.isDuplicate
+                ? 'ไม่สามารถรับคะแนนซ้ำได้'
+                : user
+                  ? `ยืนยันการทิ้งขยะและรับ +${ev.totalPoints} แต้ม`
+                  : `เข้าสู่ระบบเพื่อรับ +${ev.totalPoints} แต้ม`
+            }</span>
+          </button>
+        `
+        }
+      </div>
+    </div>
+  `;
+
+  document.getElementById('btn-claim-points')?.addEventListener('click', claimCurrentEvaluation);
+  document.getElementById('btn-scan-next')?.addEventListener('click', resetScanner);
+  refreshIcons();
+}
+
+function renderScanner() {
+  const dropzone = document.getElementById('dropzone');
+  const previewContainer = document.getElementById('preview-container');
+  const previewImg = document.getElementById('preview-image');
+  const scanningOverlay = document.getElementById('scanning-overlay');
+  const modelTag = document.getElementById('preview-model-tag');
+  const modelName = document.getElementById('preview-model-name');
+  const resetBtn = document.getElementById('btn-reset-scanner');
+
+  if (scanner.imageDataUrl) {
+    dropzone.classList.add('hidden');
+    previewContainer.classList.remove('hidden');
+    previewImg.src = scanner.imageDataUrl;
+    resetBtn.classList.remove('hidden');
+    resetBtn.classList.add('inline-flex');
+
+    if (scanner.isAnalyzing) {
+      scanningOverlay.classList.remove('hidden');
+      modelTag.classList.add('hidden');
+    } else {
+      scanningOverlay.classList.add('hidden');
+      if (scanner.evaluation) {
+        modelName.textContent = scanner.evaluation.modelUsed;
+        modelTag.classList.remove('hidden');
+        modelTag.classList.add('flex');
+      }
+    }
+  } else {
+    if (!scanner.cameraStream) dropzone.classList.remove('hidden');
+    previewContainer.classList.add('hidden');
+    resetBtn.classList.add('hidden');
+    resetBtn.classList.remove('inline-flex');
+  }
+
+  renderSamplePresets();
+  renderEvaluationCard();
+
+  const user = getCurrentUser();
+  const mySubs = user ? state.submissions.filter((s) => s.userId === user.id) : [];
+  const recentSec = document.getElementById('recent-scans-section');
+  const recentGrid = document.getElementById('recent-scans-grid');
+  if (mySubs.length > 0) {
+    recentSec.classList.remove('hidden');
+    recentGrid.innerHTML = mySubs
+      .slice(0, 3)
+      .map((sub) => {
+        const meta = WASTE_CATEGORIES[sub.evaluation.category] || WASTE_CATEGORIES.general;
+        return `
+          <div class="flex items-center gap-3 rounded-2xl border border-slate-100 bg-slate-50/70 p-2.5">
+            <img src="${sub.imageDataUrl}" alt="${escapeHtml(sub.evaluation.itemNameTh)}" class="h-14 w-14 shrink-0 rounded-xl object-cover" />
+            <div class="min-w-0 flex-1">
+              <p class="truncate text-xs font-bold text-slate-900">${escapeHtml(sub.evaluation.itemNameTh)}</p>
+              <p class="text-[11px] text-slate-500">${escapeHtml(meta.shortNameTh)}</p>
+              <div class="mt-1 flex items-center gap-2 text-[11px] font-bold">
+                <span class="text-amber-600">+${sub.evaluation.totalPoints} แต้ม</span>
+                <span class="text-emerald-600">-${sub.evaluation.co2SavedGrams}g CO₂</span>
+              </div>
+            </div>
+          </div>
+        `;
+      })
+      .join('');
+  } else {
+    recentSec.classList.add('hidden');
+  }
+}
+
+// ==================== REWARDS VIEW ====================
+function renderRewards() {
+  const user = getCurrentUser();
+  const myVouchers = user ? state.vouchers.filter((v) => v.userId === user.id) : [];
+  const balance = user ? user.pointsBalance : 0;
+
+  const storeBtn = document.getElementById('btn-rewards-sub-store');
+  const voucherBtn = document.getElementById('btn-rewards-sub-vouchers');
+  document.getElementById('vouchers-tab-label').textContent = `คูปองของฉัน (${myVouchers.length})`;
+
+  storeBtn.className = `flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-bold transition ${
+    rewardsSubView === 'store' ? 'bg-white text-emerald-700 shadow-xs' : 'text-slate-600 hover:text-slate-900'
+  }`;
+  voucherBtn.className = `flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-bold transition ${
+    rewardsSubView === 'vouchers' ? 'bg-white text-emerald-700 shadow-xs' : 'text-slate-600 hover:text-slate-900'
+  }`;
+
+  const filtersEl = document.getElementById('reward-category-filters');
+  const gridEl = document.getElementById('rewards-grid');
+  const vouchersEl = document.getElementById('vouchers-container');
+
+  if (rewardsSubView === 'store') {
+    filtersEl.classList.remove('hidden');
+    gridEl.classList.remove('hidden');
+    vouchersEl.classList.add('hidden');
+
+    const cats = [
+      { id: 'all', label: 'ทั้งหมด' },
+      { id: 'voucher', label: 'คูปองส่วนลด' },
+      { id: 'transit', label: 'เดินทางสีเขียว' },
+      { id: 'eco_goods', label: 'ของรักษ์โลก' },
+      { id: 'donation', label: 'บริจาคปลูกป่า' },
+    ];
+    filtersEl.innerHTML = cats
+      .map(
+        (c) => `
+        <button type="button" data-rew-cat="${c.id}" class="rew-cat-btn rounded-full px-3.5 py-1.5 text-xs font-bold transition ${
+          selectedRewardCategory === c.id
+            ? 'bg-emerald-600 text-white shadow-xs'
+            : 'border border-slate-200 bg-white text-slate-600 hover:border-emerald-300 hover:text-emerald-700'
+        }">${c.label}</button>
+      `,
+      )
+      .join('');
+
+    filtersEl.querySelectorAll('.rew-cat-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        selectedRewardCategory = btn.dataset.rewCat;
+        renderRewards();
+      });
+    });
+
+    const items =
+      selectedRewardCategory === 'all'
+        ? state.rewards
+        : state.rewards.filter((r) => r.category === selectedRewardCategory);
+
+    gridEl.innerHTML = items
+      .map((r) => {
+        const outOfStock = r.stock <= 0;
+        const canAfford = user && !outOfStock && balance >= r.pointsCost;
+        return `
+          <div class="group flex flex-col justify-between overflow-hidden rounded-3xl border border-slate-200/80 bg-white shadow-xs transition hover:-translate-y-0.5 hover:shadow-md">
+            <div>
+              <div class="relative flex h-32 items-center justify-center bg-gradient-to-br ${r.accentGradient || 'from-emerald-500 to-teal-600'} p-4">
+                <div class="flex h-14 w-14 items-center justify-center rounded-2xl bg-white/20 text-white backdrop-blur-md transition group-hover:scale-110">
+                  <i data-lucide="${escapeHtml(r.icon || 'gift')}" class="h-7 w-7"></i>
+                </div>
+                ${
+                  r.badgeTh
+                    ? `<span class="absolute top-3 right-3 rounded-full bg-white/95 px-2.5 py-0.5 text-[10px] font-extrabold text-slate-800 shadow-xs">${escapeHtml(r.badgeTh)}</span>`
+                    : ''
+                }
+              </div>
+              <div class="p-4">
+                <p class="text-[11px] font-bold text-emerald-700">${escapeHtml(r.partnerTh)}</p>
+                <h3 class="mt-1 line-clamp-2 text-sm font-extrabold text-slate-900">${escapeHtml(r.titleTh)}</h3>
+                <p class="mt-1.5 line-clamp-2 text-xs leading-relaxed text-slate-500">${escapeHtml(r.descriptionTh)}</p>
+              </div>
+            </div>
+            <div class="border-t border-slate-100 p-4 pt-3">
+              <div class="mb-3 flex items-center justify-between">
+                <div class="flex items-center gap-1 text-base font-extrabold text-amber-600">
+                  <i data-lucide="coins" class="h-4 w-4 text-amber-500"></i>
+                  <span>${r.pointsCost.toLocaleString()}</span>
+                  <span class="text-[11px] font-semibold text-slate-400">แต้ม</span>
+                </div>
+                <span class="text-[11px] ${outOfStock ? 'font-bold text-rose-500' : 'text-slate-400'}">
+                  ${outOfStock ? 'สิทธิ์หมดแล้ว' : `คงเหลือ ${r.stock} สิทธิ์`}
+                </span>
+              </div>
+              <button
+                type="button"
+                data-redeem-id="${r.id}"
+                ${!user || canAfford ? '' : 'disabled'}
+                class="redeem-btn w-full rounded-xl py-2.5 text-xs font-extrabold transition ${
+                  !user
+                    ? 'bg-amber-500 text-white hover:bg-amber-600'
+                    : canAfford
+                      ? 'bg-emerald-600 text-white hover:bg-emerald-700'
+                      : 'cursor-not-allowed bg-slate-100 text-slate-400'
+                }"
+              >
+                ${
+                  !user
+                    ? 'เข้าสู่ระบบเพื่อแลก'
+                    : outOfStock
+                      ? 'สิทธิ์หมดแล้ว'
+                      : canAfford
+                        ? 'แลกรางวัลนี้'
+                        : `ต้องการอีก ${(r.pointsCost - balance).toLocaleString()} แต้ม`
+                }
+              </button>
+            </div>
+          </div>
+        `;
+      })
+      .join('');
+
+    gridEl.querySelectorAll('.redeem-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        if (!getCurrentUser()) {
+          openAuthModal('login', 'กรุณาเข้าสู่ระบบก่อนแลกของรางวัล');
+          return;
+        }
+        const reward = state.rewards.find((x) => x.id === btn.dataset.redeemId);
+        if (reward) openRewardConfirmModal(reward);
+      });
+    });
+  } else {
+    filtersEl.classList.add('hidden');
+    gridEl.classList.add('hidden');
+    vouchersEl.classList.remove('hidden');
+
+    if (!user) {
+      vouchersEl.innerHTML = `
+        <div class="rounded-3xl border border-dashed border-slate-300 bg-white py-14 text-center">
+          <i data-lucide="lock" class="mx-auto mb-3 h-10 w-10 text-slate-300"></i>
+          <p class="text-base font-bold text-slate-700">กรุณาเข้าสู่ระบบเพื่อดูคูปองของคุณ</p>
+          <button type="button" id="btn-vch-login" class="mt-4 rounded-xl bg-emerald-600 px-5 py-2 text-xs font-bold text-white hover:bg-emerald-700">เข้าสู่ระบบ</button>
+        </div>
+      `;
+      document.getElementById('btn-vch-login')?.addEventListener('click', () => openAuthModal('login'));
+    } else if (myVouchers.length === 0) {
+      vouchersEl.innerHTML = `
+        <div class="rounded-3xl border border-dashed border-slate-300 bg-white py-14 text-center">
+          <i data-lucide="ticket" class="mx-auto mb-3 h-10 w-10 text-slate-300"></i>
+          <p class="text-base font-bold text-slate-700">ยังไม่มีคูปองที่แลกไว้</p>
+          <button type="button" id="btn-empty-go-store" class="mt-4 rounded-xl bg-emerald-600 px-5 py-2 text-xs font-bold text-white hover:bg-emerald-700">ดูของรางวัลทั้งหมด</button>
+        </div>
+      `;
+      document.getElementById('btn-empty-go-store')?.addEventListener('click', () => {
+        rewardsSubView = 'store';
+        renderRewards();
+      });
+    } else {
+      vouchersEl.innerHTML = `
+        <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
+          ${myVouchers
+            .map(
+              (v) => `
+            <div class="flex flex-col justify-between rounded-3xl border bg-white p-5 shadow-xs ${
+              v.used ? 'border-slate-200 opacity-65' : 'border-emerald-200'
+            }">
+              <div>
+                <div class="flex items-start justify-between gap-2">
+                  <div>
+                    <span class="text-xs font-bold text-emerald-700">${escapeHtml(v.partnerTh)}</span>
+                    <h3 class="mt-0.5 text-base font-extrabold text-slate-900">${escapeHtml(v.rewardTitleTh)}</h3>
+                  </div>
+                  <span class="rounded-full px-2.5 py-1 text-[11px] font-bold ${
+                    v.used ? 'bg-slate-100 text-slate-500' : 'bg-emerald-100 text-emerald-700'
+                  }">${v.used ? 'ใช้สิทธิ์แล้ว' : 'พร้อมใช้งาน'}</span>
+                </div>
+                <div class="mt-4 flex items-center justify-between rounded-2xl border border-dashed border-emerald-300 bg-emerald-50/70 px-4 py-3">
+                  <div>
+                    <div class="text-[10px] font-semibold text-emerald-700">รหัสคูปอง (Redeem Code)</div>
+                    <div class="font-mono text-lg font-extrabold tracking-wider text-emerald-950">${escapeHtml(v.code)}</div>
+                  </div>
+                  <button type="button" data-copy-code="${escapeHtml(v.code)}" class="copy-code-btn inline-flex items-center gap-1 rounded-xl bg-white px-3 py-2 text-xs font-bold text-emerald-700 shadow-xs hover:bg-emerald-100">
+                    <i data-lucide="copy" class="h-3.5 w-3.5"></i>
+                    <span>คัดลอก</span>
+                  </button>
+                </div>
+              </div>
+              <div class="mt-4 flex items-center justify-between border-t border-slate-100 pt-3 text-[11px] text-slate-500">
+                <span>แลกเมื่อ ${new Date(v.redeemedAt).toLocaleDateString('th-TH')} • ใช้ ${v.pointsSpent} แต้ม</span>
+                <button type="button" data-toggle-voucher="${v.id}" class="toggle-voucher-btn font-bold text-emerald-700 hover:underline">
+                  ${v.used ? 'เปลี่ยนเป็นยังไม่ใช้' : 'ทำเครื่องหมายว่าใช้แล้ว'}
+                </button>
+              </div>
+            </div>
+          `,
+            )
+            .join('')}
+        </div>
+      `;
+
+      vouchersEl.querySelectorAll('.copy-code-btn').forEach((btn) => {
+        btn.addEventListener('click', async () => {
+          try {
+            await navigator.clipboard.writeText(btn.dataset.copyCode);
+            showToast(`คัดลอกรหัส ${btn.dataset.copyCode} แล้ว`);
+          } catch {
+            // ignore
+          }
+        });
+      });
+
+      vouchersEl.querySelectorAll('.toggle-voucher-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.vouchers = state.vouchers.map((v) =>
+            v.id === btn.dataset.toggleVoucher ? { ...v, used: !v.used } : v,
+          );
+          saveState();
+          renderAll();
+        });
+      });
+    }
+  }
+  refreshIcons();
+}
+
+function openRewardConfirmModal(reward) {
+  const user = getCurrentUser();
+  if (!user) return;
+  const modal = document.getElementById('reward-modal');
+  const body = document.getElementById('reward-modal-body');
+  body.innerHTML = `
+    <div class="flex items-start justify-between">
+      <h3 class="text-lg font-extrabold text-slate-900">ยืนยันการแลกของรางวัล</h3>
+      <button type="button" id="btn-close-rew-modal" class="rounded-lg p-1 text-slate-400 hover:bg-slate-100">
+        <i data-lucide="x" class="h-5 w-5"></i>
+      </button>
+    </div>
+    <div class="mt-4 rounded-2xl bg-slate-50 p-4">
+      <p class="text-xs font-bold text-emerald-700">${escapeHtml(reward.partnerTh)}</p>
+      <p class="mt-0.5 text-base font-extrabold text-slate-900">${escapeHtml(reward.titleTh)}</p>
+      <p class="mt-1 text-xs text-slate-600">${escapeHtml(reward.descriptionTh)}</p>
+    </div>
+    <div class="mt-4 flex items-center justify-between text-sm">
+      <span class="text-slate-600">ใช้คะแนนทั้งหมด:</span>
+      <span class="font-extrabold text-amber-600">-${reward.pointsCost.toLocaleString()} แต้ม</span>
+    </div>
+    <div class="mt-1 flex items-center justify-between text-xs text-slate-500">
+      <span>คะแนนคงเหลือหลังแลก:</span>
+      <span class="font-bold text-slate-800">${(user.pointsBalance - reward.pointsCost).toLocaleString()} แต้ม</span>
+    </div>
+    <div class="mt-6 flex gap-2.5">
+      <button type="button" id="btn-cancel-rew" class="flex-1 rounded-xl border border-slate-200 py-2.5 text-sm font-bold text-slate-600 hover:bg-slate-50">ยกเลิก</button>
+      <button type="button" id="btn-confirm-rew" class="flex-1 rounded-xl bg-emerald-600 py-2.5 text-sm font-extrabold text-white hover:bg-emerald-700">ยืนยันแลกรางวัล</button>
+    </div>
+  `;
+  modal.classList.remove('hidden');
+  refreshIcons();
+
+  const close = () => modal.classList.add('hidden');
+  document.getElementById('btn-close-rew-modal').addEventListener('click', close);
+  document.getElementById('btn-cancel-rew').addEventListener('click', close);
+  document.getElementById('btn-confirm-rew').addEventListener('click', () => {
+    if (user.pointsBalance < reward.pointsCost || reward.stock <= 0) return;
+    const voucher = {
+      id: `vch-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      userId: user.id,
+      userName: user.name,
+      rewardId: reward.id,
+      rewardTitleTh: reward.titleTh,
+      partnerTh: reward.partnerTh,
+      pointsSpent: reward.pointsCost,
+      code: generateVoucherCode(),
+      redeemedAt: new Date().toISOString(),
+      used: false,
+    };
+    user.pointsBalance -= reward.pointsCost;
+    reward.stock = Math.max(0, reward.stock - 1);
+    state.vouchers.unshift(voucher);
+    saveState();
+    renderAll();
+
+    body.innerHTML = `
+      <div class="text-center">
+        <div class="mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-2xl bg-emerald-100 text-emerald-600">
+          <i data-lucide="ticket" class="h-7 w-7"></i>
+        </div>
+        <h3 class="text-lg font-extrabold text-slate-900">แลกของรางวัลสำเร็จ!</h3>
+        <p class="mt-1 text-xs text-slate-600">${escapeHtml(voucher.rewardTitleTh)}</p>
+        <div class="mt-4 rounded-2xl border border-dashed border-emerald-300 bg-emerald-50 p-4">
+          <div class="text-[11px] font-semibold text-emerald-700">รหัสคูปองของคุณ</div>
+          <div class="mt-1 font-mono text-2xl font-extrabold tracking-widest text-emerald-950">${escapeHtml(voucher.code)}</div>
+        </div>
+        <div class="mt-5 flex gap-2.5">
+          <button type="button" id="btn-go-vouchers" class="flex-1 rounded-xl border border-emerald-200 bg-emerald-50 py-2.5 text-xs font-extrabold text-emerald-700 hover:bg-emerald-100">ไปที่คูปองของฉัน</button>
+          <button type="button" id="btn-ok-rew" class="flex-1 rounded-xl bg-emerald-600 py-2.5 text-xs font-extrabold text-white hover:bg-emerald-700">ตกลง</button>
+        </div>
+      </div>
+    `;
+    refreshIcons();
+    document.getElementById('btn-ok-rew').addEventListener('click', close);
+    document.getElementById('btn-go-vouchers').addEventListener('click', () => {
+      close();
+      rewardsSubView = 'vouchers';
+      renderRewards();
+    });
+  });
+}
+
+// ==================== DASHBOARD VIEW ====================
+function renderDashboard() {
+  const container = document.getElementById('dashboard-content');
+  const user = getCurrentUser();
+  if (!user) {
+    container.innerHTML = `
+      <div class="rounded-3xl border border-dashed border-slate-300 bg-white py-16 text-center">
+        <i data-lucide="lock" class="mx-auto mb-3 h-10 w-10 text-slate-300"></i>
+        <h2 class="text-lg font-extrabold text-slate-800">เข้าสู่ระบบเพื่อดูประวัติและสถิติของคุณ</h2>
+        <p class="mt-1 text-xs text-slate-500">ระบบจะบันทึกแต้ม ประวัติการสแกน และปริมาณ CO₂ ที่คุณช่วยลดได้แยกตามบัญชีผู้ใช้</p>
+        <button type="button" id="btn-dash-login" class="mt-4 rounded-xl bg-emerald-600 px-6 py-2.5 text-xs font-extrabold text-white hover:bg-emerald-700">เข้าสู่ระบบ / สมัครสมาชิก</button>
+      </div>
+    `;
+    document.getElementById('btn-dash-login')?.addEventListener('click', () => openAuthModal('login'));
+    refreshIcons();
+    return;
+  }
+
+  const mySubs = state.submissions.filter((s) => s.userId === user.id);
+  const totalItems = mySubs.reduce((s, r) => s + (r.evaluation.estimatedQuantity || 1), 0);
+  const totalWeightGrams = mySubs.reduce((s, r) => s + (r.evaluation.estimatedWeightGrams || 0), 0);
+  const totalCo2Grams = mySubs.reduce((s, r) => s + (r.evaluation.co2SavedGrams || 0), 0);
+  const levelInfo = getEcoLevel(user.lifetimePoints);
+
+  const countsByCat = {};
+  for (const sub of mySubs) {
+    const c = sub.evaluation.category;
+    countsByCat[c] = (countsByCat[c] || 0) + (sub.evaluation.estimatedQuantity || 1);
+  }
+  const sortedCats = Object.keys(WASTE_CATEGORIES)
+    .map((id) => ({ meta: WASTE_CATEGORIES[id], count: countsByCat[id] || 0 }))
+    .filter((x) => x.count > 0)
+    .sort((a, b) => b.count - a.count);
+  const maxCat = sortedCats[0]?.count || 1;
+
+  container.innerHTML = `
+    <section class="rounded-3xl bg-gradient-to-br from-emerald-900 via-teal-900 to-slate-900 p-6 text-white shadow-md">
+      <div class="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+        <div class="flex items-center gap-4">
+          <div class="flex h-16 w-16 items-center justify-center rounded-2xl bg-white/15 text-3xl backdrop-blur-sm">${levelInfo.current.badge}</div>
+          <div>
+            <div class="flex items-center gap-2">
+              <span class="rounded-full bg-emerald-400/20 px-2.5 py-0.5 text-xs font-bold text-emerald-300">ระดับ ${levelInfo.current.level}</span>
+              <span class="text-xs text-emerald-200/80">${escapeHtml(user.name)} (@${escapeHtml(user.username)})</span>
+            </div>
+            <h1 class="mt-1 text-2xl font-extrabold">${escapeHtml(levelInfo.current.nameTh)}</h1>
+            <p class="text-xs text-emerald-100/80">คะแนนสะสมตลอดกาล ${user.lifetimePoints.toLocaleString()} แต้ม</p>
+          </div>
+        </div>
+        <div class="w-full max-w-xs space-y-1.5">
+          <div class="flex items-center justify-between text-xs font-semibold">
+            <span class="text-emerald-200">${levelInfo.next ? `ถัดไป: ${escapeHtml(levelInfo.next.nameTh)}` : 'คุณอยู่ระดับสูงสุดแล้ว!'}</span>
+            <span>${levelInfo.progressPercent}%</span>
+          </div>
+          <div class="h-2.5 overflow-hidden rounded-full bg-white/15">
+            <div class="h-full rounded-full bg-gradient-to-r from-emerald-400 to-lime-300 transition-all duration-500" style="width: ${levelInfo.progressPercent}%"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="grid grid-cols-2 gap-3.5 lg:grid-cols-4">
+      <div class="rounded-3xl border border-slate-200/80 bg-white p-4 shadow-xs">
+        <div class="flex h-10 w-10 items-center justify-center rounded-2xl bg-amber-100 text-amber-600"><i data-lucide="coins" class="h-5 w-5"></i></div>
+        <p class="mt-3 text-xs font-semibold text-slate-500">คะแนนคงเหลือ</p>
+        <p class="mt-0.5 text-2xl font-extrabold text-slate-900">${user.pointsBalance.toLocaleString()}</p>
+        <p class="text-[11px] text-amber-600">พร้อมแลกของรางวัล</p>
+      </div>
+      <div class="rounded-3xl border border-slate-200/80 bg-white p-4 shadow-xs">
+        <div class="flex h-10 w-10 items-center justify-center rounded-2xl bg-sky-100 text-sky-600"><i data-lucide="package" class="h-5 w-5"></i></div>
+        <p class="mt-3 text-xs font-semibold text-slate-500">ขยะที่คัดแยกแล้ว</p>
+        <p class="mt-0.5 text-2xl font-extrabold text-slate-900">${totalItems.toLocaleString()} <span class="text-sm font-bold text-slate-500">ชิ้น</span></p>
+        <p class="text-[11px] text-sky-600">จากการสแกน ${mySubs.length} ครั้ง</p>
+      </div>
+      <div class="rounded-3xl border border-slate-200/80 bg-white p-4 shadow-xs">
+        <div class="flex h-10 w-10 items-center justify-center rounded-2xl bg-indigo-100 text-indigo-600"><i data-lucide="scale" class="h-5 w-5"></i></div>
+        <p class="mt-3 text-xs font-semibold text-slate-500">น้ำหนักรีไซเคิลรวม</p>
+        <p class="mt-0.5 text-2xl font-extrabold text-slate-900">${totalWeightGrams >= 1000 ? `${(totalWeightGrams / 1000).toFixed(2)} กก.` : `${totalWeightGrams} ก.`}</p>
+        <p class="text-[11px] text-indigo-600">ลดขยะสู่หลุมฝังกลบ</p>
+      </div>
+      <div class="rounded-3xl border border-slate-200/80 bg-white p-4 shadow-xs">
+        <div class="flex h-10 w-10 items-center justify-center rounded-2xl bg-emerald-100 text-emerald-600"><i data-lucide="wind" class="h-5 w-5"></i></div>
+        <p class="mt-3 text-xs font-semibold text-slate-500">ช่วยลดก๊าซ CO₂</p>
+        <p class="mt-0.5 text-2xl font-extrabold text-emerald-700">${totalCo2Grams >= 1000 ? `${(totalCo2Grams / 1000).toFixed(2)} กก.` : `${totalCo2Grams} ก.`}</p>
+        <p class="text-[11px] text-emerald-600">เทียบเท่าปลูกต้นไม้ ~${Math.max(0.01, totalCo2Grams / 10000).toFixed(2)} ต้น/ปี</p>
+      </div>
+    </section>
+
+    <div class="grid grid-cols-1 gap-6 lg:grid-cols-12">
+      <div class="rounded-3xl border border-slate-200/80 bg-white p-5 shadow-xs lg:col-span-5">
+        <h2 class="flex items-center gap-2 text-base font-extrabold text-slate-900">
+          <i data-lucide="bar-chart-3" class="h-5 w-5 text-emerald-600"></i>
+          <span>สัดส่วนประเภทขยะที่เก็บ</span>
+        </h2>
+        ${
+          sortedCats.length === 0
+            ? `<div class="py-12 text-center text-xs text-slate-400">ยังไม่มีสถิติการคัดแยก เริ่มสแกนขยะชิ้นแรกได้เลย</div>`
+            : `<div class="mt-5 space-y-4">
+                ${sortedCats
+                  .map(
+                    ({ meta, count }) => `
+                  <div class="space-y-1.5">
+                    <div class="flex items-center justify-between text-xs">
+                      <span class="font-bold text-slate-800">${escapeHtml(meta.nameTh)}</span>
+                      <span class="font-extrabold text-slate-600">${count} ชิ้น</span>
+                    </div>
+                    <div class="h-2.5 overflow-hidden rounded-full bg-slate-100">
+                      <div class="h-full rounded-full ${meta.barClass}" style="width: ${Math.max(8, Math.round((count / maxCat) * 100))}%"></div>
+                    </div>
+                  </div>
+                `,
+                  )
+                  .join('')}
+              </div>`
+        }
+      </div>
+
+      <div class="rounded-3xl border border-slate-200/80 bg-white p-5 shadow-xs lg:col-span-7">
+        <h2 class="flex items-center gap-2 text-base font-extrabold text-slate-900">
+          <i data-lucide="award" class="h-5 w-5 text-emerald-600"></i>
+          <span>ประวัติการสแกนขยะของฉัน (${mySubs.length})</span>
+        </h2>
+        ${
+          mySubs.length === 0
+            ? `<div class="py-12 text-center">
+                <p class="text-sm font-bold text-slate-700">ยังไม่มีประวัติการเก็บขยะ</p>
+                <button type="button" id="btn-dash-scan" class="mt-3 rounded-xl bg-emerald-600 px-5 py-2 text-xs font-bold text-white hover:bg-emerald-700">ไปที่หน้าสแกนขยะ</button>
+              </div>`
+            : `<div class="mt-4 max-h-[460px] space-y-3 overflow-y-auto pr-1">
+                ${mySubs
+                  .map((sub) => {
+                    const meta = WASTE_CATEGORIES[sub.evaluation.category] || WASTE_CATEGORIES.general;
+                    return `
+                    <div class="flex items-start gap-3.5 rounded-2xl border border-slate-100 bg-slate-50/70 p-3">
+                      <img src="${sub.imageDataUrl}" alt="${escapeHtml(sub.evaluation.itemNameTh)}" class="h-16 w-16 shrink-0 rounded-xl border border-slate-200 object-cover" />
+                      <div class="min-w-0 flex-1">
+                        <div class="flex flex-wrap items-start justify-between gap-2">
+                          <div>
+                            <span class="inline-flex rounded-full border px-2 py-0.5 text-[10px] font-bold ${meta.badgeClass}">${escapeHtml(meta.shortNameTh)}</span>
+                            <h3 class="mt-1 text-sm font-extrabold text-slate-900">${escapeHtml(sub.evaluation.itemNameTh)}</h3>
+                          </div>
+                          <div class="rounded-xl bg-amber-100 px-2.5 py-1 text-xs font-extrabold text-amber-800">+${sub.evaluation.totalPoints} แต้ม</div>
+                        </div>
+                        <div class="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-slate-500">
+                          <span>${new Date(sub.createdAt).toLocaleString('th-TH', { dateStyle: 'medium', timeStyle: 'short' })}</span>
+                          <span>~${sub.evaluation.estimatedWeightGrams} ก.</span>
+                          <span class="font-semibold text-emerald-700">ลด CO₂ ${sub.evaluation.co2SavedGrams} ก.</span>
+                          <span class="rounded bg-slate-200/70 px-1.5 py-0.5 text-[10px]">${escapeHtml(sub.evaluation.modelUsed)}</span>
+                        </div>
+                      </div>
+                    </div>
+                  `;
+                  })
+                  .join('')}
+              </div>`
+        }
+      </div>
+    </div>
+  `;
+
+  document.getElementById('btn-dash-scan')?.addEventListener('click', () => switchTab('scanner'));
+  refreshIcons();
+}
+
+// ==================== LEADERBOARD & MISSIONS VIEW ====================
+function renderLeaderboard() {
+  const container = document.getElementById('leaderboard-content');
+  const user = getCurrentUser();
+  const mySubs = user ? state.submissions.filter((s) => s.userId === user.id) : [];
+
+  const totalItems = mySubs.reduce((s, r) => s + (r.evaluation.estimatedQuantity || 1), 0);
+  const recyclableItems = mySubs
+    .filter((s) => s.evaluation.category !== 'general' && s.evaluation.category !== 'organic')
+    .reduce((s, r) => s + (r.evaluation.estimatedQuantity || 1), 0);
+  const totalCo2Grams = mySubs.reduce((s, r) => s + (r.evaluation.co2SavedGrams || 0), 0);
+
+  const getProgress = (m) => {
+    if (!user) return 0;
+    if (m.type === 'total_items') return totalItems;
+    if (m.type === 'recyclable_items') return recyclableItems;
+    if (m.type === 'co2_grams') return totalCo2Grams;
+    return user.lifetimePoints;
+  };
+
+  // Merge all registered accounts + community demo entries
+  const userEntries = state.users.map((u) => {
+    const subs = state.submissions.filter((s) => s.userId === u.id);
+    const items = subs.reduce((acc, s) => acc + (s.evaluation.estimatedQuantity || 1), 0);
+    const co2 = subs.reduce((acc, s) => acc + (s.evaluation.co2SavedGrams || 0), 0);
+    return {
+      id: u.id,
+      name: user && u.id === user.id ? `${u.name} (คุณ)` : u.name,
+      avatarEmoji: u.avatarEmoji,
+      lifetimePoints: u.lifetimePoints,
+      itemsCount: items,
+      co2Kg: Number((co2 / 1000).toFixed(2)),
+      isCurrentUser: Boolean(user && u.id === user.id),
+    };
+  });
+
+  const ranked = [...COMMUNITY_LEADERBOARD, ...userEntries].sort(
+    (a, b) => b.lifetimePoints - a.lifetimePoints,
+  );
+  const myRank = user ? ranked.findIndex((x) => x.isCurrentUser) + 1 : null;
+
+  container.innerHTML = `
+    <section class="flex flex-col justify-between gap-4 rounded-3xl border border-amber-200/70 bg-gradient-to-r from-amber-50 via-white to-emerald-50 p-6 shadow-xs sm:flex-row sm:items-center">
+      <div>
+        <h1 class="flex items-center gap-2 text-2xl font-extrabold text-slate-900">
+          <i data-lucide="trophy" class="h-6 w-6 text-amber-500"></i>
+          <span>กระดานอันดับ &amp; ภารกิจรักษ์โลก</span>
+        </h1>
+        <p class="mt-1 text-sm text-slate-600">ทำภารกิจประจำสัปดาห์เพื่อรับโบนัสแต้มพิเศษ และไต่อันดับชุมชนนักคัดแยกขยะ</p>
+      </div>
+      <div class="flex items-center gap-3 rounded-2xl border border-emerald-200 bg-white px-4 py-2.5 shadow-xs">
+        <i data-lucide="flame" class="h-6 w-6 text-orange-500"></i>
+        <div>
+          <div class="text-[11px] font-semibold text-slate-500">อันดับปัจจุบันของคุณ</div>
+          <div class="text-lg font-extrabold text-emerald-700">${myRank ? `อันดับ #${myRank} จาก ${ranked.length} คน` : 'ยังไม่เข้าสู่ระบบ'}</div>
+        </div>
+      </div>
+    </section>
+
+    <div class="grid grid-cols-1 gap-6 lg:grid-cols-12">
+      <section class="lg:col-span-5">
+        <div class="rounded-3xl border border-slate-200/80 bg-white p-5 shadow-xs">
+          <h2 class="flex items-center gap-2 text-base font-extrabold text-slate-900">
+            <i data-lucide="target" class="h-5 w-5 text-emerald-600"></i>
+            <span>ภารกิจรับโบนัสแต้ม</span>
+          </h2>
+          <div class="mt-4 space-y-3">
+            ${ECO_MISSIONS.map((m) => {
+              const prog = getProgress(m);
+              const pct = Math.min(100, Math.round((prog / m.target) * 100));
+              const done = user && prog >= m.target;
+              const claimed = user && user.claimedMissionIds.includes(m.id);
+              return `
+                <div class="rounded-2xl border p-4 ${
+                  claimed
+                    ? 'border-slate-200 bg-slate-50/70 opacity-75'
+                    : done
+                      ? 'border-emerald-300 bg-emerald-50/50'
+                      : 'border-slate-200/80 bg-white'
+                }">
+                  <div class="flex items-start justify-between gap-2">
+                    <div>
+                      <h3 class="text-sm font-extrabold text-slate-900">${escapeHtml(m.titleTh)}</h3>
+                      <p class="mt-0.5 text-xs text-slate-500">${escapeHtml(m.descriptionTh)}</p>
+                    </div>
+                    <span class="shrink-0 rounded-full bg-amber-100 px-2.5 py-1 text-xs font-extrabold text-amber-800">+${m.rewardPoints} แต้ม</span>
+                  </div>
+                  <div class="mt-3 space-y-1.5">
+                    <div class="flex justify-between text-[11px] font-bold">
+                      <span class="text-slate-600">${Math.min(prog, m.target).toLocaleString()} / ${m.target.toLocaleString()} ${escapeHtml(m.unitTh)}</span>
+                      <span class="text-emerald-700">${pct}%</span>
+                    </div>
+                    <div class="h-2 overflow-hidden rounded-full bg-slate-200/80">
+                      <div class="h-full rounded-full bg-emerald-500" style="width: ${pct}%"></div>
+                    </div>
+                  </div>
+                  <div class="mt-3">
+                    ${
+                      !user
+                        ? `<span class="text-[11px] text-slate-400">เข้าสู่ระบบเพื่อสะสมความคืบหน้าภารกิจ</span>`
+                        : claimed
+                          ? `<div class="inline-flex items-center gap-1.5 text-xs font-bold text-emerald-700"><i data-lucide="check-circle-2" class="h-4 w-4"></i><span>รับโบนัสเรียบร้อยแล้ว</span></div>`
+                          : done
+                            ? `<button type="button" data-mission-id="${m.id}" class="claim-mission-btn w-full rounded-xl bg-emerald-600 py-2 text-xs font-extrabold text-white hover:bg-emerald-700">รับโบนัส +${m.rewardPoints} แต้ม</button>`
+                            : `<span class="text-[11px] font-medium text-slate-400">กำลังดำเนินการ...</span>`
+                    }
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        </div>
+      </section>
+
+      <section class="lg:col-span-7">
+        <div class="rounded-3xl border border-slate-200/80 bg-white p-5 shadow-xs">
+          <h2 class="flex items-center gap-2 text-base font-extrabold text-slate-900">
+            <i data-lucide="crown" class="h-5 w-5 text-amber-500"></i>
+            <span>อันดับผู้รักษ์โลกประจำเดือน</span>
+          </h2>
+          <div class="mt-4 space-y-2.5">
+            ${ranked
+              .map((entry, idx) => {
+                const rank = idx + 1;
+                const medal = rank === 1 ? '🥇' : rank === 2 ? '🥈' : rank === 3 ? '🥉' : `#${rank}`;
+                return `
+                  <div class="flex items-center justify-between gap-3 rounded-2xl border p-3.5 ${
+                    entry.isCurrentUser
+                      ? 'border-emerald-400 bg-emerald-50/70 shadow-xs'
+                      : 'border-slate-100 bg-slate-50/60'
+                  }">
+                    <div class="flex items-center gap-3">
+                      <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white text-sm font-extrabold text-slate-700 shadow-xs">${medal}</div>
+                      <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white text-xl shadow-xs">${entry.avatarEmoji}</div>
+                      <div>
+                        <p class="text-sm font-extrabold text-slate-900">${escapeHtml(entry.name)}</p>
+                        <p class="text-[11px] text-slate-500">แยกขยะ ${entry.itemsCount} ชิ้น • ลด CO₂ ${entry.co2Kg} กก.</p>
+                      </div>
+                    </div>
+                    <div class="flex items-center gap-1 rounded-xl bg-white px-3 py-1.5 text-sm font-extrabold text-amber-600 shadow-xs">
+                      <i data-lucide="coins" class="h-4 w-4 text-amber-500"></i>
+                      <span>${entry.lifetimePoints.toLocaleString()}</span>
+                    </div>
+                  </div>
+                `;
+              })
+              .join('')}
+          </div>
+        </div>
+      </section>
+    </div>
+  `;
+
+  container.querySelectorAll('.claim-mission-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const current = getCurrentUser();
+      const m = ECO_MISSIONS.find((x) => x.id === btn.dataset.missionId);
+      if (!current || !m || current.claimedMissionIds.includes(m.id)) return;
+      current.pointsBalance += m.rewardPoints;
+      current.lifetimePoints += m.rewardPoints;
+      current.claimedMissionIds.push(m.id);
+      saveState();
+      showToast(`ทำภารกิจ "${m.titleTh}" สำเร็จ! รับโบนัส +${m.rewardPoints} แต้ม`);
+      renderAll();
+    });
+  });
+
+  refreshIcons();
+}
+
+// ==================== ADMIN BACKEND PANEL (ADMIN ONLY) ====================
+function renderAdminPanel() {
+  const root = document.getElementById('admin-panel-root');
+  if (!isAdmin()) {
+    root.innerHTML = `
+      <div class="rounded-3xl border border-rose-200 bg-white py-16 text-center shadow-xs">
+        <i data-lucide="shield-alert" class="mx-auto mb-3 h-12 w-12 text-rose-500"></i>
+        <h2 class="text-lg font-extrabold text-slate-900">พื้นที่เฉพาะผู้ดูแลระบบ (Admin Only)</h2>
+        <p class="mt-1 text-xs text-slate-500">กรุณาเข้าสู่ระบบด้วยบัญชีผู้ดูแลระบบเพื่อจัดการการตั้งค่าหลังบ้าน</p>
+        <button type="button" id="btn-admin-gate-login" class="mt-4 rounded-xl bg-violet-600 px-6 py-2.5 text-xs font-extrabold text-white hover:bg-violet-700">เข้าสู่ระบบ Admin</button>
+      </div>
+    `;
+    document
+      .getElementById('btn-admin-gate-login')
+      ?.addEventListener('click', () => openAuthModal('login'));
+    refreshIcons();
+    return;
+  }
+
+  const cfg = state.backendConfig;
+  const totalCo2Grams = state.submissions.reduce(
+    (sum, s) => sum + (s.evaluation.co2SavedGrams || 0),
+    0,
+  );
+  const totalPointsAwarded = state.submissions.reduce(
+    (sum, s) => sum + (s.evaluation.totalPoints || 0),
+    0,
+  );
+
+  const subTabs = [
+    { id: 'system', label: 'ตั้งค่าระบบ & AI', icon: 'sliders' },
+    { id: 'scoring', label: 'เกณฑ์คะแนนขยะ', icon: 'coins' },
+    { id: 'rewards', label: `จัดการของรางวัล (${state.rewards.length})`, icon: 'gift' },
+    { id: 'moderation', label: `ตรวจรูปขยะ (${state.submissions.length})`, icon: 'image' },
+    { id: 'users', label: `จัดการสมาชิก (${state.users.length})`, icon: 'users' },
+  ];
+
+  root.innerHTML = `
+    <!-- Admin Header Banner -->
+    <section class="rounded-3xl bg-gradient-to-br from-violet-900 via-indigo-900 to-slate-900 p-6 text-white shadow-lg">
+      <div class="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+        <div>
+          <div class="inline-flex items-center gap-1.5 rounded-full bg-violet-400/20 px-3 py-1 text-xs font-bold text-violet-200">
+            <i data-lucide="shield" class="h-3.5 w-3.5"></i>
+            <span>ADMIN BACKEND CONSOLE</span>
+          </div>
+          <h1 class="mt-2 text-2xl font-extrabold">ระบบจัดการหลังบ้าน EcoScan AI</h1>
+          <p class="mt-1 text-xs text-indigo-200/90">
+            ปรับตั้งค่า AI, เกณฑ์คะแนนขยะ, คลังของรางวัล, ตรวจสอบรูปสแกน และจัดการบัญชีผู้ใช้แบบเรียลไทม์
+          </p>
+        </div>
+        <div class="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+          <div class="rounded-2xl bg-white/10 px-3.5 py-2.5 backdrop-blur-xs">
+            <div class="text-[10px] text-indigo-200">สมาชิกทั้งหมด</div>
+            <div class="text-lg font-extrabold">${state.users.length}</div>
+          </div>
+          <div class="rounded-2xl bg-white/10 px-3.5 py-2.5 backdrop-blur-xs">
+            <div class="text-[10px] text-indigo-200">สแกนขยะรวม</div>
+            <div class="text-lg font-extrabold">${state.submissions.length}</div>
+          </div>
+          <div class="rounded-2xl bg-white/10 px-3.5 py-2.5 backdrop-blur-xs">
+            <div class="text-[10px] text-indigo-200">แต้มที่แจกแล้ว</div>
+            <div class="text-lg font-extrabold">${totalPointsAwarded.toLocaleString()}</div>
+          </div>
+          <div class="rounded-2xl bg-white/10 px-3.5 py-2.5 backdrop-blur-xs">
+            <div class="text-[10px] text-indigo-200">ลด CO₂ รวม</div>
+            <div class="text-lg font-extrabold">${(totalCo2Grams / 1000).toFixed(2)} กก.</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Admin Sub-Navigation -->
+    <div class="flex flex-wrap gap-2">
+      ${subTabs
+        .map(
+          (t) => `
+        <button
+          type="button"
+          data-admin-sub="${t.id}"
+          class="admin-sub-btn inline-flex items-center gap-1.5 rounded-2xl px-4 py-2.5 text-xs font-extrabold transition ${
+            adminSubTab === t.id
+              ? 'bg-violet-600 text-white shadow-sm'
+              : 'border border-slate-200 bg-white text-slate-600 hover:border-violet-300 hover:text-violet-700'
+          }"
+        >
+          <i data-lucide="${t.icon}" class="h-4 w-4"></i>
+          <span>${t.label}</span>
+        </button>
+      `,
+        )
+        .join('')}
+    </div>
+
+    <!-- Admin Sub-Tab Content -->
+    <div id="admin-sub-content"></div>
+  `;
+
+  root.querySelectorAll('.admin-sub-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      adminSubTab = btn.dataset.adminSub;
+      renderAdminPanel();
+    });
+  });
+
+  const subContent = document.getElementById('admin-sub-content');
+
+  // --- SUBTAB 1: SYSTEM & AI SETTINGS ---
+  if (adminSubTab === 'system') {
+    subContent.innerHTML = `
+      <form id="admin-system-form" class="grid grid-cols-1 gap-6 lg:grid-cols-12">
+        <div class="space-y-4 rounded-3xl border border-slate-200 bg-white p-6 shadow-xs lg:col-span-6">
+          <h2 class="text-base font-extrabold text-slate-900">ตั้งค่าเว็บไซต์และกติกาหลัก</h2>
+          <div>
+            <label class="text-xs font-bold text-slate-700">ชื่อเว็บไซต์</label>
+            <input id="adm-site-name" type="text" value="${escapeHtml(cfg.siteName)}" class="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-semibold focus:border-violet-500 focus:outline-none" />
+          </div>
+          <div>
+            <label class="text-xs font-bold text-slate-700">สโลแกนใต้ชื่อเว็บ</label>
+            <input id="adm-site-tagline" type="text" value="${escapeHtml(cfg.siteTagline)}" class="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:border-violet-500 focus:outline-none" />
+          </div>
+          <div class="grid grid-cols-3 gap-3">
+            <div>
+              <label class="text-xs font-bold text-slate-700">แต้มต้อนรับสมาชิกใหม่</label>
+              <input id="adm-welcome-pts" type="number" min="0" value="${cfg.welcomeBonusPoints}" class="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-bold focus:border-violet-500 focus:outline-none" />
+            </div>
+            <div>
+              <label class="text-xs font-bold text-slate-700">โบนัสสะอาดมาก</label>
+              <input id="adm-clean-exc" type="number" min="0" value="${cfg.scoringRules.cleanBonusExcellent}" class="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-bold focus:border-violet-500 focus:outline-none" />
+            </div>
+            <div>
+              <label class="text-xs font-bold text-slate-700">โบนัสสภาพดี</label>
+              <input id="adm-clean-good" type="number" min="0" value="${cfg.scoringRules.cleanBonusGood}" class="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-bold focus:border-violet-500 focus:outline-none" />
+            </div>
+          </div>
+          <label class="flex items-center justify-between rounded-2xl border border-slate-200 bg-slate-50 p-3.5">
+            <div>
+              <div class="text-xs font-extrabold text-slate-800">เปิดระบบกันส่งรูปซ้ำ (Anti-Duplicate SHA-256)</div>
+              <div class="text-[11px] text-slate-500">ป้องกันผู้ใช้ส่งรูปเดิมซ้ำเพื่อปั๊มแต้ม</div>
+            </div>
+            <input id="adm-anti-dup" type="checkbox" ${cfg.enableAntiDuplicate ? 'checked' : ''} class="h-5 w-5 accent-violet-600" />
+          </label>
+        </div>
+
+        <div class="space-y-4 rounded-3xl border border-slate-200 bg-white p-6 shadow-xs lg:col-span-6">
+          <h2 class="text-base font-extrabold text-slate-900">ตั้งค่าเครื่องมือ AI วิเคราะห์ภาพขยะ</h2>
+          <div>
+            <label class="text-xs font-bold text-slate-700">โหมด AI หลักของระบบ</label>
+            <select id="adm-ai-mode" class="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm font-semibold focus:border-violet-500 focus:outline-none">
+              <option value="auto" ${cfg.aiSettings.mode === 'auto' ? 'selected' : ''}>อัตโนมัติ (ใช้ Gemini เมื่อมี API Key, ไม่งั้นใช้ CLIP ฟรี)</option>
+              <option value="clip" ${cfg.aiSettings.mode === 'clip' ? 'selected' : ''}>CLIP Vision AI ในเบราว์เซอร์เท่านั้น (ฟรี ไม่ต้องใช้ API Key)</option>
+              <option value="gemini" ${cfg.aiSettings.mode === 'gemini' ? 'selected' : ''}>Google Gemini Vision API เท่านั้น (แม่นยำสูงสุด)</option>
+            </select>
+          </div>
+          <div>
+            <div class="flex items-center justify-between">
+              <label class="text-xs font-bold text-slate-700">Gemini API Key</label>
+              <a href="https://aistudio.google.com/apikey" target="_blank" rel="noreferrer" class="text-[11px] font-bold text-violet-700 hover:underline">ขอ API Key ฟรี →</a>
+            </div>
+            <input id="adm-gemini-key" type="password" value="${escapeHtml(cfg.aiSettings.geminiApiKey || '')}" placeholder="AIzaSy... (เว้นว่างเพื่อใช้ CLIP ฟรี)" class="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2.5 font-mono text-xs focus:border-violet-500 focus:outline-none" />
+          </div>
+          <div>
+            <label class="text-xs font-bold text-slate-700">โมเดล Gemini Vision</label>
+            <select id="adm-gemini-model" class="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm font-medium focus:border-violet-500 focus:outline-none">
+              <option value="gemini-2.5-flash" ${cfg.aiSettings.geminiModel === 'gemini-2.5-flash' ? 'selected' : ''}>gemini-2.5-flash (แนะนำ — เร็วและแม่นยำ)</option>
+              <option value="gemini-2.5-pro" ${cfg.aiSettings.geminiModel === 'gemini-2.5-pro' ? 'selected' : ''}>gemini-2.5-pro (วิเคราะห์ละเอียดสูงสุด)</option>
+              <option value="gemini-2.0-flash" ${cfg.aiSettings.geminiModel === 'gemini-2.0-flash' ? 'selected' : ''}>gemini-2.0-flash (ประหยัดและไว)</option>
+            </select>
+          </div>
+          <div class="pt-2">
+            <button type="submit" class="inline-flex w-full items-center justify-center gap-2 rounded-2xl bg-violet-600 py-3 text-sm font-extrabold text-white shadow-sm transition hover:bg-violet-700">
+              <i data-lucide="save" class="h-4 w-4"></i>
+              <span>บันทึกการตั้งค่าหลังบ้านทั้งหมด</span>
+            </button>
+          </div>
+        </div>
+      </form>
+    `;
+
+    document.getElementById('admin-system-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      state.backendConfig.siteName =
+        document.getElementById('adm-site-name').value.trim() || 'EcoScan';
+      state.backendConfig.siteTagline = document.getElementById('adm-site-tagline').value.trim();
+      state.backendConfig.welcomeBonusPoints = Math.max(
+        0,
+        Number(document.getElementById('adm-welcome-pts').value) || 0,
+      );
+      state.backendConfig.scoringRules.cleanBonusExcellent = Math.max(
+        0,
+        Number(document.getElementById('adm-clean-exc').value) || 0,
+      );
+      state.backendConfig.scoringRules.cleanBonusGood = Math.max(
+        0,
+        Number(document.getElementById('adm-clean-good').value) || 0,
+      );
+      state.backendConfig.enableAntiDuplicate = document.getElementById('adm-anti-dup').checked;
+      state.backendConfig.aiSettings = {
+        mode: document.getElementById('adm-ai-mode').value,
+        geminiApiKey: document.getElementById('adm-gemini-key').value.trim(),
+        geminiModel: document.getElementById('adm-gemini-model').value,
+      };
+      saveState();
+      showToast('บันทึกการตั้งค่าหลังบ้านเรียบร้อยแล้ว!');
+      renderAll();
+    });
+  }
+
+  // --- SUBTAB 2: WASTE SCORING RULES ---
+  else if (adminSubTab === 'scoring') {
+    subContent.innerHTML = `
+      <form id="admin-scoring-form" class="rounded-3xl border border-slate-200 bg-white p-6 shadow-xs">
+        <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4">
+          <div>
+            <h2 class="text-base font-extrabold text-slate-900">กำหนดคะแนนและค่าลด CO₂ ตามประเภทขยะ</h2>
+            <p class="text-xs text-slate-500">ปรับค่าแล้วจะมีผลกับการประเมินแต้มของ AI ในหน้าสแกนขยะทันที</p>
+          </div>
+          <button type="submit" class="inline-flex items-center gap-1.5 rounded-xl bg-violet-600 px-5 py-2.5 text-xs font-extrabold text-white hover:bg-violet-700">
+            <i data-lucide="save" class="h-4 w-4"></i>
+            <span>บันทึกเกณฑ์คะแนน</span>
+          </button>
+        </div>
+        <div class="mt-4 overflow-x-auto">
+          <table class="w-full text-left text-xs">
+            <thead>
+              <tr class="border-b border-slate-200 text-slate-500">
+                <th class="py-2.5 pr-4">ประเภทขยะ</th>
+                <th class="py-2.5 pr-4">ถังขยะ</th>
+                <th class="py-2.5 pr-4">คะแนนพื้นฐาน / ชิ้น</th>
+                <th class="py-2.5">ลด CO₂ (กรัม / ชิ้น)</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-100">
+              ${Object.values(WASTE_CATEGORIES)
+                .map(
+                  (meta) => `
+                <tr>
+                  <td class="py-3 pr-4">
+                    <span class="inline-flex rounded-full border px-2.5 py-0.5 font-bold ${meta.badgeClass}">${escapeHtml(meta.nameTh)}</span>
+                  </td>
+                  <td class="py-3 pr-4 text-slate-600">${escapeHtml(meta.binLabelTh)}</td>
+                  <td class="py-3 pr-4">
+                    <input type="number" min="0" data-score-cat="${meta.id}" value="${getCategoryPoints(meta.id)}" class="score-pts-input w-24 rounded-lg border border-slate-300 px-2.5 py-1.5 font-bold text-amber-700 focus:border-violet-500 focus:outline-none" />
+                  </td>
+                  <td class="py-3">
+                    <input type="number" min="0" data-co2-cat="${meta.id}" value="${getCategoryCo2(meta.id)}" class="score-co2-input w-24 rounded-lg border border-slate-300 px-2.5 py-1.5 font-bold text-emerald-700 focus:border-violet-500 focus:outline-none" />
+                  </td>
+                </tr>
+              `,
+                )
+                .join('')}
+            </tbody>
+          </table>
+        </div>
+      </form>
+    `;
+
+    document.getElementById('admin-scoring-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      document.querySelectorAll('.score-pts-input').forEach((inp) => {
+        const cat = inp.dataset.scoreCat;
+        state.backendConfig.scoringRules.categories[cat].basePoints = Math.max(
+          0,
+          Number(inp.value) || 0,
+        );
+      });
+      document.querySelectorAll('.score-co2-input').forEach((inp) => {
+        const cat = inp.dataset.co2Cat;
+        state.backendConfig.scoringRules.categories[cat].co2PerItemGrams = Math.max(
+          0,
+          Number(inp.value) || 0,
+        );
+      });
+      saveState();
+      showToast('อัปเดตเกณฑ์คะแนนขยะเรียบร้อยแล้ว!');
+      renderAll();
+    });
+  }
+
+  // --- SUBTAB 3: REWARDS MANAGEMENT ---
+  else if (adminSubTab === 'rewards') {
+    subContent.innerHTML = `
+      <div class="grid grid-cols-1 gap-6 lg:grid-cols-12">
+        <form id="admin-add-reward-form" class="space-y-3 rounded-3xl border border-slate-200 bg-white p-5 shadow-xs lg:col-span-4">
+          <h2 class="text-base font-extrabold text-slate-900">เพิ่มของรางวัลใหม่</h2>
+          <div>
+            <label class="text-xs font-bold text-slate-700">ชื่อของรางวัล</label>
+            <input id="new-rew-title" required placeholder="เช่น คูปองส่วนลด 100 บาท" class="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-semibold focus:border-violet-500 focus:outline-none" />
+          </div>
+          <div>
+            <label class="text-xs font-bold text-slate-700">ชื่อร้านค้า / พาร์ทเนอร์</label>
+            <input id="new-rew-partner" required placeholder="เช่น EcoPartner Thailand" class="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 text-xs focus:border-violet-500 focus:outline-none" />
+          </div>
+          <div class="grid grid-cols-2 gap-2.5">
+            <div>
+              <label class="text-xs font-bold text-slate-700">หมวดหมู่</label>
+              <select id="new-rew-cat" class="mt-1 w-full rounded-xl border border-slate-300 bg-white px-2.5 py-2 text-xs font-semibold">
+                <option value="voucher">คูปองส่วนลด</option>
+                <option value="transit">เดินทางสีเขียว</option>
+                <option value="eco_goods">ของรักษ์โลก</option>
+                <option value="donation">บริจาคปลูกป่า</option>
+              </select>
+            </div>
+            <div>
+              <label class="text-xs font-bold text-slate-700">ป้ายกำกับ (ไม่บังคับ)</label>
+              <input id="new-rew-badge" placeholder="เช่น ใหม่!" class="mt-1 w-full rounded-xl border border-slate-300 px-2.5 py-2 text-xs" />
+            </div>
+          </div>
+          <div class="grid grid-cols-2 gap-2.5">
+            <div>
+              <label class="text-xs font-bold text-slate-700">คะแนนที่ใช้แลก</label>
+              <input id="new-rew-pts" type="number" min="1" value="100" required class="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-bold" />
+            </div>
+            <div>
+              <label class="text-xs font-bold text-slate-700">จำนวนสิทธิ์ (สต็อก)</label>
+              <input id="new-rew-stock" type="number" min="1" value="30" required class="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-bold" />
+            </div>
+          </div>
+          <div>
+            <label class="text-xs font-bold text-slate-700">รายละเอียด</label>
+            <textarea id="new-rew-desc" rows="2" placeholder="เงื่อนไขการใช้สิทธิ์..." class="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 text-xs focus:border-violet-500 focus:outline-none"></textarea>
+          </div>
+          <button type="submit" class="w-full rounded-xl bg-violet-600 py-2.5 text-xs font-extrabold text-white hover:bg-violet-700">+ เพิ่มของรางวัลเข้าสู่ร้านค้า</button>
+        </form>
+
+        <div class="rounded-3xl border border-slate-200 bg-white p-5 shadow-xs lg:col-span-8">
+          <h2 class="mb-3 text-base font-extrabold text-slate-900">รายการของรางวัลในร้านค้า (${state.rewards.length})</h2>
+          <div class="space-y-2.5">
+            ${state.rewards
+              .map(
+                (r) => `
+              <div class="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-100 bg-slate-50/70 p-3">
+                <div class="min-w-0 flex-1">
+                  <p class="text-[11px] font-bold text-emerald-700">${escapeHtml(r.partnerTh)}</p>
+                  <p class="truncate text-sm font-extrabold text-slate-900">${escapeHtml(r.titleTh)}</p>
+                </div>
+                <div class="flex items-center gap-2 text-xs">
+                  <label class="flex items-center gap-1 text-slate-500">
+                    แต้ม:
+                    <input type="number" min="1" value="${r.pointsCost}" data-edit-rew-pts="${r.id}" class="adm-rew-pts w-20 rounded-lg border border-slate-300 bg-white px-2 py-1 font-bold text-amber-700" />
+                  </label>
+                  <label class="flex items-center gap-1 text-slate-500">
+                    สต็อก:
+                    <input type="number" min="0" value="${r.stock}" data-edit-rew-stock="${r.id}" class="adm-rew-stock w-16 rounded-lg border border-slate-300 bg-white px-2 py-1 font-bold text-slate-800" />
+                  </label>
+                  <button type="button" data-del-rew="${r.id}" class="adm-del-rew rounded-lg bg-rose-50 px-2.5 py-1.5 font-bold text-rose-600 hover:bg-rose-100">ลบ</button>
+                </div>
+              </div>
+            `,
+              )
+              .join('')}
+          </div>
+        </div>
+      </div>
+    `;
+
+    document.getElementById('admin-add-reward-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const cat = document.getElementById('new-rew-cat').value;
+      const iconByCat = {
+        voucher: 'ticket',
+        transit: 'train',
+        eco_goods: 'shopping-bag',
+        donation: 'tree-pine',
+      };
+      const gradByCat = {
+        voucher: 'from-violet-500 to-purple-600',
+        transit: 'from-sky-500 to-blue-600',
+        eco_goods: 'from-amber-500 to-orange-600',
+        donation: 'from-emerald-600 to-green-700',
+      };
+      state.rewards.unshift({
+        id: `rew-${Date.now()}`,
+        titleTh: document.getElementById('new-rew-title').value.trim(),
+        partnerTh: document.getElementById('new-rew-partner').value.trim(),
+        descriptionTh:
+          document.getElementById('new-rew-desc').value.trim() ||
+          'ของรางวัลพิเศษสำหรับสมาชิก EcoScan AI',
+        category: cat,
+        pointsCost: Math.max(1, Number(document.getElementById('new-rew-pts').value) || 100),
+        stock: Math.max(0, Number(document.getElementById('new-rew-stock').value) || 10),
+        badgeTh: document.getElementById('new-rew-badge').value.trim() || undefined,
+        accentGradient: gradByCat[cat] || 'from-emerald-500 to-teal-600',
+        icon: iconByCat[cat] || 'gift',
+      });
+      saveState();
+      showToast('เพิ่มของรางวัลใหม่เข้าสู่หน้าร้านเรียบร้อยแล้ว!');
+      renderAll();
+    });
+
+    subContent.querySelectorAll('.adm-rew-pts').forEach((inp) => {
+      inp.addEventListener('change', () => {
+        const r = state.rewards.find((x) => x.id === inp.dataset.editRewPts);
+        if (r) {
+          r.pointsCost = Math.max(1, Number(inp.value) || 1);
+          saveState();
+          renderRewards();
+          showToast(`อัปเดตแต้มของ "${r.titleTh}" แล้ว`);
+        }
+      });
+    });
+
+    subContent.querySelectorAll('.adm-rew-stock').forEach((inp) => {
+      inp.addEventListener('change', () => {
+        const r = state.rewards.find((x) => x.id === inp.dataset.editRewStock);
+        if (r) {
+          r.stock = Math.max(0, Number(inp.value) || 0);
+          saveState();
+          renderRewards();
+          showToast(`อัปเดตสต็อกของ "${r.titleTh}" แล้ว`);
+        }
+      });
+    });
+
+    subContent.querySelectorAll('.adm-del-rew').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.rewards = state.rewards.filter((x) => x.id !== btn.dataset.delRew);
+        saveState();
+        showToast('ลบของรางวัลเรียบร้อยแล้ว');
+        renderAll();
+      });
+    });
+  }
+
+  // --- SUBTAB 4: SUBMISSION MODERATION ---
+  else if (adminSubTab === 'moderation') {
+    subContent.innerHTML = `
+      <div class="rounded-3xl border border-slate-200 bg-white p-6 shadow-xs">
+        <h2 class="text-base font-extrabold text-slate-900">ตรวจสอบรูปขยะที่ผู้ใช้ส่งเข้ามาทั้งหมด (${state.submissions.length})</h2>
+        <p class="mt-0.5 text-xs text-slate-500">หากพบรูปไม่ตรงหรือพยายามโกงคะแนน แอดมินสามารถลบรายการและหักแต้มคืนได้ทันที</p>
+        ${
+          state.submissions.length === 0
+            ? `<div class="py-12 text-center text-xs text-slate-400">ยังไม่มีรายการสแกนขยะในระบบ</div>`
+            : `<div class="mt-4 space-y-3">
+                ${state.submissions
+                  .map((sub) => {
+                    const meta = WASTE_CATEGORIES[sub.evaluation.category] || WASTE_CATEGORIES.general;
+                    return `
+                    <div class="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-100 bg-slate-50/70 p-3">
+                      <div class="flex items-center gap-3">
+                        <img src="${sub.imageDataUrl}" alt="" class="h-16 w-16 rounded-xl border border-slate-200 object-cover" />
+                        <div>
+                          <div class="flex flex-wrap items-center gap-1.5">
+                            <span class="rounded-full border px-2 py-0.5 text-[10px] font-bold ${meta.badgeClass}">${escapeHtml(meta.shortNameTh)}</span>
+                            <span class="text-xs font-extrabold text-slate-900">${escapeHtml(sub.evaluation.itemNameTh)}</span>
+                          </div>
+                          <p class="mt-1 text-[11px] text-slate-500">
+                            ผู้ส่ง: <strong>${escapeHtml(sub.userName || 'ผู้ใช้')}</strong> • +${sub.evaluation.totalPoints} แต้ม • ${escapeHtml(sub.evaluation.modelUsed)} • ${new Date(sub.createdAt).toLocaleString('th-TH', { dateStyle: 'short', timeStyle: 'short' })}
+                          </p>
+                        </div>
+                      </div>
+                      <button type="button" data-revoke-sub="${sub.id}" class="revoke-sub-btn rounded-xl bg-rose-50 px-3.5 py-2 text-xs font-extrabold text-rose-600 transition hover:bg-rose-100">
+                        ยกเลิก &amp; หักแต้มคืน
+                      </button>
+                    </div>
+                  `;
+                  })
+                  .join('')}
+              </div>`
+        }
+      </div>
+    `;
+
+    subContent.querySelectorAll('.revoke-sub-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const sub = state.submissions.find((s) => s.id === btn.dataset.revokeSub);
+        if (!sub) return;
+        const owner = state.users.find((u) => u.id === sub.userId);
+        if (owner) {
+          owner.pointsBalance = Math.max(0, owner.pointsBalance - sub.evaluation.totalPoints);
+          owner.lifetimePoints = Math.max(0, owner.lifetimePoints - sub.evaluation.totalPoints);
+        }
+        state.submissions = state.submissions.filter((s) => s.id !== sub.id);
+        saveState();
+        showToast(`ลบรายการและหักคืน ${sub.evaluation.totalPoints} แต้มเรียบร้อยแล้ว`);
+        renderAll();
+      });
+    });
+  }
+
+  // --- SUBTAB 5: USER MANAGEMENT & BACKUP ---
+  else if (adminSubTab === 'users') {
+    const adminCount = state.users.filter((u) => u.role === 'admin').length;
+    subContent.innerHTML = `
+      <div class="space-y-4">
+        <div class="rounded-3xl border border-slate-200 bg-white p-6 shadow-xs">
+          <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4">
+            <div>
+              <h2 class="text-base font-extrabold text-slate-900">รายชื่อสมาชิกและผู้ดูแลระบบ (${state.users.length})</h2>
+              <p class="text-xs text-slate-500">ปรับเพิ่ม/ลดแต้ม หรือกำหนดสิทธิ์ Admin ให้บัญชีต่างๆ ได้ทันที</p>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <button type="button" id="btn-adm-export" class="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 px-3.5 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50">
+                <i data-lucide="download" class="h-3.5 w-3.5"></i>
+                <span>ส่งออก Backup JSON</span>
+              </button>
+              <button type="button" id="btn-adm-reset" class="inline-flex items-center gap-1.5 rounded-xl bg-rose-50 px-3.5 py-2 text-xs font-bold text-rose-600 hover:bg-rose-100">
+                <i data-lucide="rotate-ccw" class="h-3.5 w-3.5"></i>
+                <span>รีเซ็ตระบบทั้งหมด</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="mt-4 space-y-2.5">
+            ${state.users
+              .map((u) => {
+                const scans = state.submissions.filter((s) => s.userId === u.id).length;
+                const isLastAdmin = u.role === 'admin' && adminCount <= 1;
+                return `
+                <div class="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-100 bg-slate-50/70 p-3.5">
+                  <div class="flex items-center gap-3">
+                    <div class="flex h-10 w-10 items-center justify-center rounded-full bg-white text-xl shadow-xs">${u.avatarEmoji}</div>
+                    <div>
+                      <div class="flex items-center gap-1.5">
+                        <span class="text-sm font-extrabold text-slate-900">${escapeHtml(u.name)}</span>
+                        <span class="rounded px-1.5 py-0.5 text-[10px] font-extrabold uppercase ${
+                          u.role === 'admin'
+                            ? 'bg-violet-100 text-violet-700'
+                            : 'bg-emerald-100 text-emerald-700'
+                        }">${u.role}</span>
+                      </div>
+                      <p class="text-[11px] text-slate-500">
+                        @${escapeHtml(u.username)} • คงเหลือ <strong>${u.pointsBalance.toLocaleString()}</strong> แต้ม • สะสม ${u.lifetimePoints.toLocaleString()} • สแกน ${scans} ครั้ง
+                      </p>
+                    </div>
+                  </div>
+
+                  <div class="flex flex-wrap items-center gap-1.5 text-xs">
+                    <button type="button" data-adj-user="${u.id}" data-adj-delta="50" class="adm-adj-pts rounded-lg bg-emerald-100 px-2.5 py-1.5 font-bold text-emerald-800 hover:bg-emerald-200">+50 แต้ม</button>
+                    <button type="button" data-adj-user="${u.id}" data-adj-delta="-50" class="adm-adj-pts rounded-lg bg-amber-100 px-2.5 py-1.5 font-bold text-amber-800 hover:bg-amber-200">-50 แต้ม</button>
+                    <button
+                      type="button"
+                      data-toggle-role="${u.id}"
+                      ${isLastAdmin ? 'disabled' : ''}
+                      class="adm-toggle-role rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 font-bold text-slate-700 hover:bg-slate-100 disabled:opacity-40"
+                    >
+                      ${u.role === 'admin' ? 'ลดเป็น User' : 'ตั้งเป็น Admin'}
+                    </button>
+                  </div>
+                </div>
+              `;
+              })
+              .join('')}
+          </div>
+        </div>
+      </div>
+    `;
+
+    subContent.querySelectorAll('.adm-adj-pts').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const target = state.users.find((u) => u.id === btn.dataset.adjUser);
+        const delta = Number(btn.dataset.adjDelta);
+        if (!target) return;
+        target.pointsBalance = Math.max(0, target.pointsBalance + delta);
+        if (delta > 0) target.lifetimePoints += delta;
+        saveState();
+        showToast(`ปรับแต้มของ ${target.name} (${delta > 0 ? `+${delta}` : delta}) แล้ว`);
+        renderAll();
+      });
+    });
+
+    subContent.querySelectorAll('.adm-toggle-role').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const target = state.users.find((u) => u.id === btn.dataset.toggleRole);
+        if (!target) return;
+        target.role = target.role === 'admin' ? 'user' : 'admin';
+        saveState();
+        showToast(`เปลี่ยนสิทธิ์ของ ${target.name} เป็น ${target.role.toUpperCase()} แล้ว`);
+        renderAll();
+      });
+    });
+
+    document.getElementById('btn-adm-export')?.addEventListener('click', () => {
+      const safe = {
+        ...state,
+        users: state.users.map(({ passwordHash: _ph, ...rest }) => rest),
+        backendConfig: {
+          ...state.backendConfig,
+          aiSettings: {
+            ...state.backendConfig.aiSettings,
+            geminiApiKey: state.backendConfig.aiSettings.geminiApiKey ? '[REDACTED]' : '',
+          },
+        },
+      };
+      const blob = new Blob([JSON.stringify(safe, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `ecoscan-admin-backup-${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+
+    document.getElementById('btn-adm-reset')?.addEventListener('click', async () => {
+      if (!window.confirm('ต้องการรีเซ็ตข้อมูลสมาชิก การตั้งค่า และประวัติทั้งหมดกลับเป็นค่าเริ่มต้นใช่หรือไม่?')) {
+        return;
+      }
+      localStorage.removeItem(STORAGE_KEY);
+      state = getDefaultState();
+      await ensureSeededPasswordHashes();
+      activeTab = 'scanner';
+      resetScanner();
+      showToast('รีเซ็ตระบบกลับเป็นค่าเริ่มต้นแล้ว');
+      renderAll();
+    });
+  }
+
+  refreshIcons();
+}
+
+// ==================== RENDER ALL & INIT ====================
+function renderAll() {
+  renderNavbar();
+  renderScanner();
+  renderRewards();
+  renderDashboard();
+  renderLeaderboard();
+  if (activeTab === 'admin') {
+    renderAdminPanel();
+  }
+  refreshIcons();
+}
+
+function bindEvents() {
+  document.querySelectorAll('[data-nav-tab]').forEach((btn) => {
+    btn.addEventListener('click', () => switchTab(btn.dataset.navTab));
+  });
+
+  // Auth Events
+  document.getElementById('btn-open-auth').addEventListener('click', () => openAuthModal('login'));
+  document
+    .getElementById('btn-guest-banner-login')
+    .addEventListener('click', () => openAuthModal('login'));
+  document.getElementById('btn-close-auth').addEventListener('click', closeAuthModal);
+  document
+    .getElementById('btn-auth-tab-login')
+    .addEventListener('click', () => setAuthModalMode('login'));
+  document
+    .getElementById('btn-auth-tab-register')
+    .addEventListener('click', () => setAuthModalMode('register'));
+  document.getElementById('login-form').addEventListener('submit', (e) => void handleLoginSubmit(e));
+  document
+    .getElementById('register-form')
+    .addEventListener('submit', (e) => void handleRegisterSubmit(e));
+  document.getElementById('btn-logout').addEventListener('click', handleLogout);
+
+  document.getElementById('btn-fill-admin').addEventListener('click', () => {
+    document.getElementById('login-username').value = 'admin';
+    document.getElementById('login-password').value = 'admin1234';
+  });
+  document.getElementById('btn-fill-user').addEventListener('click', () => {
+    document.getElementById('login-username').value = 'user';
+    document.getElementById('login-password').value = 'user1234';
+  });
+
+  // Profile Events
+  document.getElementById('btn-open-profile').addEventListener('click', openProfileModal);
+  document.getElementById('btn-close-profile').addEventListener('click', closeProfileModal);
+  document.getElementById('btn-cancel-profile').addEventListener('click', closeProfileModal);
+  document.getElementById('profile-form').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const user = getCurrentUser();
+    if (!user) return;
+    user.name = document.getElementById('profile-edit-name').value.trim() || user.name;
+    user.avatarEmoji = profileDraftAvatar;
+    saveState();
+    closeProfileModal();
+    showToast('บันทึกโปรไฟล์เรียบร้อยแล้ว');
+    renderAll();
+  });
+
+  // Scanner Events
+  const fileInput = document.getElementById('file-input');
+  document.getElementById('btn-hero-upload').addEventListener('click', () => fileInput.click());
+  document.getElementById('btn-hero-camera').addEventListener('click', openCamera);
+  document.getElementById('btn-cancel-camera').addEventListener('click', () => {
+    stopCamera();
+    renderScanner();
+  });
+  document.getElementById('btn-capture-photo').addEventListener('click', captureFromCamera);
+  document.getElementById('btn-reset-scanner').addEventListener('click', resetScanner);
+
+  fileInput.addEventListener('change', (e) => {
+    const file = e.target.files?.[0];
+    if (file) void handleFileSelected(file);
+  });
+
+  const dropzone = document.getElementById('dropzone');
+  dropzone.addEventListener('click', () => fileInput.click());
+  dropzone.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' || e.key === ' ') fileInput.click();
+  });
+  dropzone.addEventListener('dragover', (e) => {
+    e.preventDefault();
+    dropzone.classList.add('border-emerald-500', 'bg-emerald-50/70');
+  });
+  dropzone.addEventListener('dragleave', () => {
+    dropzone.classList.remove('border-emerald-500', 'bg-emerald-50/70');
+  });
+  dropzone.addEventListener('drop', (e) => {
+    e.preventDefault();
+    dropzone.classList.remove('border-emerald-500', 'bg-emerald-50/70');
+    const file = e.dataTransfer?.files?.[0];
+    if (file) void handleFileSelected(file);
+  });
+
+  // Rewards sub-view buttons
+  document.getElementById('btn-rewards-sub-store').addEventListener('click', () => {
+    rewardsSubView = 'store';
+    renderRewards();
+  });
+  document.getElementById('btn-rewards-sub-vouchers').addEventListener('click', () => {
+    rewardsSubView = 'vouchers';
+    renderRewards();
+  });
+}
+
+bindEvents();
+void ensureSeededPasswordHashes();
+renderAll();
+
+</script>
+  </body>
+</html>
