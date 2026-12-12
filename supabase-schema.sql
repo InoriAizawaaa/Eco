@@ -71,9 +71,18 @@ create table if not exists public.eco_settings (
 );
 
 -- =====================================================================
--- เปิดสิทธิ์ให้หน้าเว็บ GitHub Pages (Anon Key) อ่าน/เขียนตารางได้สำหรับ MVP
+-- เปิดสิทธิ์ให้หน้าเว็บ GitHub Pages (Anon / Publishable Key) อ่าน/เขียนตารางได้สำหรับ MVP
 -- (หมายเหตุ: หากขึ้นใช้งานจริงระดับองค์กร แนะนำต่อ Supabase Auth + RLS แบบเข้มงวดเพิ่มเติม)
 -- =====================================================================
+grant usage on schema public to anon, authenticated;
+grant all privileges on table
+  public.eco_users,
+  public.eco_rewards,
+  public.eco_submissions,
+  public.eco_vouchers,
+  public.eco_settings
+to anon, authenticated;
+
 alter table public.eco_users enable row level security;
 alter table public.eco_rewards enable row level security;
 alter table public.eco_submissions enable row level security;

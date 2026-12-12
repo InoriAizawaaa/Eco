@@ -3,6 +3,6 @@
  * (เชื่อมต่อฐานข้อมูลกลางอัตโนมัติทุกเครื่องและมือถือบน GitHub Pages)
  */
 export const SUPABASE_CONFIG = {
-  url: 'https://mgbvjdbxixiybjzehns.supabase.co',
+  url: 'https://mgbvjdbxibixybjzehns.supabase.co',
   anonKey: 'sb_publishable_um_xV8OF5zuIVqcqDPbEPg_evo51hzQ',
 };

@@ -850,15 +850,15 @@ function renderNavbar() {
   if (cloudBtn && cloudTxt) {
     if (cloudStatus.syncing) {
       cloudBtn.className =
-        'hidden items-center gap-1.5 rounded-full border border-sky-200 bg-sky-50 px-2.5 py-1.5 text-[11px] font-bold text-sky-700 transition md:flex';
+        'hidden items-center gap-1.5 whitespace-nowrap rounded-full border border-sky-200 bg-sky-50 px-2.5 py-1.5 text-[11px] font-bold text-sky-700 transition md:flex';
       cloudTxt.textContent = 'กำลังซิงก์...';
     } else if (cloudStatus.connected) {
       cloudBtn.className =
-        'hidden items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-1.5 text-[11px] font-bold text-emerald-700 transition hover:bg-emerald-100 md:flex';
+        'hidden items-center gap-1.5 whitespace-nowrap rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-1.5 text-[11px] font-bold text-emerald-700 transition hover:bg-emerald-100 md:flex';
       cloudTxt.textContent = 'Supabase Cloud';
     } else {
       cloudBtn.className =
-        'hidden items-center gap-1.5 rounded-full border border-amber-200 bg-amber-50 px-2.5 py-1.5 text-[11px] font-bold text-amber-800 transition hover:bg-amber-100 md:flex';
+        'hidden items-center gap-1.5 whitespace-nowrap rounded-full border border-amber-200 bg-amber-50 px-2.5 py-1.5 text-[11px] font-bold text-amber-800 transition hover:bg-amber-100 md:flex';
       cloudTxt.textContent = 'Local Mode';
     }
   }
@@ -898,7 +898,9 @@ function renderNavbar() {
     const myUnusedVouchers = state.vouchers.filter((v) => v.userId === user.id && !v.used).length;
 
     guestBanner.classList.add('hidden');
+    guestBanner.classList.remove('flex');
     btnOpenAuth.classList.add('hidden');
+    btnOpenAuth.classList.remove('inline-flex');
     navUserControls.classList.remove('hidden');
     navUserControls.classList.add('flex');
     navPointsPill.classList.remove('hidden');
@@ -935,6 +937,7 @@ function renderNavbar() {
     guestBanner.classList.remove('hidden');
     guestBanner.classList.add('flex');
     btnOpenAuth.classList.remove('hidden');
+    btnOpenAuth.classList.add('inline-flex');
     navUserControls.classList.add('hidden');
     navUserControls.classList.remove('flex');
     navPointsPill.classList.add('hidden');
@@ -953,7 +956,7 @@ function renderNavbar() {
     const isAct = tabId === activeTab;
     const isAdminTab = tabId === 'admin';
     if (isAdminTab && !admin) return;
-    btn.className = `nav-btn relative flex items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-semibold transition-all xl:text-sm ${
+    btn.className = `nav-btn relative flex items-center gap-1.5 whitespace-nowrap rounded-xl px-3 py-2 text-xs font-semibold transition-all ${
       isAct
         ? isAdminTab
           ? 'bg-violet-600 text-white shadow-sm'
