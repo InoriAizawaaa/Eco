@@ -3,6 +3,19 @@
  * พร้อมระบบล็อกอิน (User / Admin) และระบบหลังบ้าน (Admin Backend Panel)
  */
 import { WASTE_CATEGORIES, evaluateWasteImage } from './ai-engine.js';
+import {
+  cloudDeleteReward,
+  cloudDeleteSubmission,
+  cloudInsertSubmission,
+  cloudSaveBackendConfig,
+  cloudUpsertReward,
+  cloudUpsertUser,
+  cloudUpsertVoucher,
+  getSavedSupabaseCreds,
+  pullFullStateFromCloud,
+  pushEntireLocalStateToCloud,
+  saveLocalSupabaseCreds,
+} from './db.js';
 
 const STORAGE_KEY = 'ecoscan_ai_html_v3';
 
@@ -331,10 +344,100 @@ let state = loadState();
 let activeTab = 'scanner';
 let rewardsSubView = 'store';
 let selectedRewardCategory = 'all';
-let adminSubTab = 'system'; // 'system' | 'scoring' | 'rewards' | 'moderation' | 'users'
+let adminSubTab = 'system'; // 'system' | 'scoring' | 'rewards' | 'moderation' | 'users' | 'cloud'
 let authModalMode = 'login';
 let regDraftAvatar = '🌱';
 let profileDraftAvatar = '🌱';
+
+const cloudStatus = {
+  connected: false,
+  syncing: false,
+  lastSyncedAt: null,
+  error: null,
+  source: 'none',
+};
+
+function runCloudWrite(fn) {
+  if (!cloudStatus.connected) return;
+  void Promise.resolve()
+    .then(fn)
+    .catch((err) => {
+      cloudStatus.error = err?.message || 'ซิงก์ข้อมูลขึ้นคลาวด์ไม่สำเร็จ';
+      showToast(`⚠️ ซิงก์ Supabase ไม่สำเร็จ: ${cloudStatus.error}`);
+    });
+}
+
+async function syncFromCloud(silent = true) {
+  const creds = getSavedSupabaseCreds();
+  cloudStatus.source = creds.source;
+  if (!creds.url || !creds.anonKey) {
+    cloudStatus.connected = false;
+    cloudStatus.syncing = false;
+    cloudStatus.error = null;
+    renderNavbar();
+    return false;
+  }
+
+  cloudStatus.syncing = true;
+  cloudStatus.error = null;
+  renderNavbar();
+
+  try {
+    await ensureSeededPasswordHashes();
+    const defaults = getDefaultState();
+    for (const u of defaults.users) {
+      if (!u.passwordHash && u.passwordPlainSeed) {
+        u.passwordHash = await hashPassword(u.passwordPlainSeed);
+        delete u.passwordPlainSeed;
+      }
+    }
+
+    const res = await pullFullStateFromCloud(defaults);
+    if (res.connected) {
+      if (Array.isArray(res.users) && res.users.length > 0) state.users = res.users;
+      if (Array.isArray(res.rewards)) state.rewards = res.rewards;
+      if (Array.isArray(res.submissions)) state.submissions = res.submissions;
+      if (Array.isArray(res.vouchers)) state.vouchers = res.vouchers;
+      if (res.backendConfig) {
+        state.backendConfig = {
+          ...defaults.backendConfig,
+          ...res.backendConfig,
+          aiSettings: {
+            ...defaults.backendConfig.aiSettings,
+            ...(res.backendConfig.aiSettings || {}),
+          },
+          scoringRules: {
+            ...defaults.backendConfig.scoringRules,
+            ...(res.backendConfig.scoringRules || {}),
+            categories: {
+              ...defaults.backendConfig.scoringRules.categories,
+              ...(res.backendConfig.scoringRules?.categories || {}),
+            },
+          },
+        };
+      }
+      if (state.currentUserId && !state.users.some((u) => u.id === state.currentUserId)) {
+        state.currentUserId = null;
+      }
+      cloudStatus.connected = true;
+      cloudStatus.lastSyncedAt = new Date().toISOString();
+      cloudStatus.error = null;
+      saveState();
+      if (!silent) showToast('ซิงก์ข้อมูลล่าสุดจาก Supabase Cloud เรียบร้อยแล้ว!');
+      return true;
+    }
+    cloudStatus.connected = false;
+    return false;
+  } catch (err) {
+    cloudStatus.connected = false;
+    cloudStatus.error = err?.message || 'เชื่อมต่อ Supabase ไม่สำเร็จ';
+    if (!silent) showToast(`⚠️ ${cloudStatus.error}`);
+    return false;
+  } finally {
+    cloudStatus.syncing = false;
+    renderAll();
+  }
+}
 
 // Scanner transient state
 const scanner = {
@@ -421,7 +524,7 @@ async function computeImageHash(dataUrl) {
   }
 }
 
-function compressImageToDataUrl(fileOrBlob, maxDimension = 800) {
+function compressImageToDataUrl(fileOrBlob, maxDimension = 640) {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
     reader.onerror = () => reject(new Error('ไม่สามารถอ่านไฟล์ภาพได้'));
@@ -438,7 +541,7 @@ function compressImageToDataUrl(fileOrBlob, maxDimension = 800) {
         const ctx = canvas.getContext('2d');
         if (!ctx) return resolve(reader.result);
         ctx.drawImage(img, 0, 0, width, height);
-        resolve(canvas.toDataURL('image/jpeg', 0.84));
+        resolve(canvas.toDataURL('image/jpeg', 0.74));
       };
       img.src = reader.result;
     };
@@ -666,6 +769,7 @@ async function handleRegisterSubmit(e) {
   state.users.push(newUser);
   state.currentUserId = newUser.id;
   saveState();
+  runCloudWrite(() => cloudUpsertUser(newUser));
   closeAuthModal();
   document.getElementById('register-form').reset();
   showToast(`สมัครสมาชิกสำเร็จ! รับโบนัสต้อนรับ +${welcomePts} แต้ม`);
@@ -739,6 +843,25 @@ function renderNavbar() {
   document.getElementById('hero-ai-status-text').textContent = isGemini
     ? `เชื่อมต่อ Gemini Vision (${cfg.aiSettings.geminiModel}) พร้อมวิเคราะห์ภาพจริง`
     : 'CLIP Vision AI ในเบราว์เซอร์ (วิเคราะห์ภาพจริงฟรี ไม่ต้องใช้ API Key)';
+
+  // Cloud DB Status Pill
+  const cloudBtn = document.getElementById('btn-cloud-status');
+  const cloudTxt = document.getElementById('cloud-status-text');
+  if (cloudBtn && cloudTxt) {
+    if (cloudStatus.syncing) {
+      cloudBtn.className =
+        'hidden items-center gap-1.5 rounded-full border border-sky-200 bg-sky-50 px-2.5 py-1.5 text-[11px] font-bold text-sky-700 transition md:flex';
+      cloudTxt.textContent = 'กำลังซิงก์...';
+    } else if (cloudStatus.connected) {
+      cloudBtn.className =
+        'hidden items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-1.5 text-[11px] font-bold text-emerald-700 transition hover:bg-emerald-100 md:flex';
+      cloudTxt.textContent = 'Supabase Cloud';
+    } else {
+      cloudBtn.className =
+        'hidden items-center gap-1.5 rounded-full border border-amber-200 bg-amber-50 px-2.5 py-1.5 text-[11px] font-bold text-amber-800 transition hover:bg-amber-100 md:flex';
+      cloudTxt.textContent = 'Local Mode';
+    }
+  }
 
   // Admin tab visibility (ONLY for logged-in admin!)
   const adminDeskBtn = document.getElementById('nav-admin-desktop');
@@ -927,13 +1050,16 @@ async function openCamera() {
 
 async function captureFromCamera() {
   const video = document.getElementById('camera-video');
+  const rawW = video.videoWidth || 640;
+  const rawH = video.videoHeight || 480;
+  const scale = Math.min(1, 640 / Math.max(rawW, rawH));
   const canvas = document.createElement('canvas');
-  canvas.width = video.videoWidth || 640;
-  canvas.height = video.videoHeight || 480;
+  canvas.width = Math.max(1, Math.round(rawW * scale));
+  canvas.height = Math.max(1, Math.round(rawH * scale));
   const ctx = canvas.getContext('2d');
   if (!ctx) return;
   ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
-  const dataUrl = canvas.toDataURL('image/jpeg', 0.85);
+  const dataUrl = canvas.toDataURL('image/jpeg', 0.74);
   stopCamera();
   await analyzeImage(dataUrl, null);
 }
@@ -946,7 +1072,7 @@ async function handleFileSelected(file) {
   }
   try {
     stopCamera();
-    const compressed = await compressImageToDataUrl(file, 900);
+    const compressed = await compressImageToDataUrl(file, 640);
     await analyzeImage(compressed, null);
   } catch (err) {
     scanner.analysisError = err.message || 'ไม่สามารถอ่านรูปภาพได้';
@@ -1023,6 +1149,10 @@ function claimCurrentEvaluation() {
   user.lifetimePoints += ev.totalPoints;
   state.submissions.unshift(record);
   saveState();
+  runCloudWrite(async () => {
+    await cloudUpsertUser(user);
+    await cloudInsertSubmission(record);
+  });
 
   scanner.claimedSuccess = true;
   showToast(`ได้รับ +${ev.totalPoints} แต้ม จากการคัดแยก${ev.itemNameTh}!`);
@@ -1573,10 +1703,16 @@ function renderRewards() {
 
       vouchersEl.querySelectorAll('.toggle-voucher-btn').forEach((btn) => {
         btn.addEventListener('click', () => {
-          state.vouchers = state.vouchers.map((v) =>
-            v.id === btn.dataset.toggleVoucher ? { ...v, used: !v.used } : v,
-          );
+          let updated = null;
+          state.vouchers = state.vouchers.map((v) => {
+            if (v.id === btn.dataset.toggleVoucher) {
+              updated = { ...v, used: !v.used };
+              return updated;
+            }
+            return v;
+          });
           saveState();
+          if (updated) runCloudWrite(() => cloudUpsertVoucher(updated));
           renderAll();
         });
       });
@@ -1639,6 +1775,11 @@ function openRewardConfirmModal(reward) {
     reward.stock = Math.max(0, reward.stock - 1);
     state.vouchers.unshift(voucher);
     saveState();
+    runCloudWrite(async () => {
+      await cloudUpsertUser(user);
+      await cloudUpsertReward(reward);
+      await cloudUpsertVoucher(voucher);
+    });
     renderAll();
 
     body.innerHTML = `
@@ -1994,6 +2135,7 @@ function renderLeaderboard() {
       current.lifetimePoints += m.rewardPoints;
       current.claimedMissionIds.push(m.id);
       saveState();
+      runCloudWrite(() => cloudUpsertUser(current));
       showToast(`ทำภารกิจ "${m.titleTh}" สำเร็จ! รับโบนัส +${m.rewardPoints} แต้ม`);
       renderAll();
     });
@@ -2037,6 +2179,11 @@ function renderAdminPanel() {
     { id: 'rewards', label: `จัดการของรางวัล (${state.rewards.length})`, icon: 'gift' },
     { id: 'moderation', label: `ตรวจรูปขยะ (${state.submissions.length})`, icon: 'image' },
     { id: 'users', label: `จัดการสมาชิก (${state.users.length})`, icon: 'users' },
+    {
+      id: 'cloud',
+      label: cloudStatus.connected ? 'ฐานข้อมูล Supabase (เชื่อมต่อแล้ว)' : 'ฐานข้อมูล Supabase',
+      icon: 'database',
+    },
   ];
 
   root.innerHTML = `
@@ -2205,6 +2352,7 @@ function renderAdminPanel() {
         geminiModel: document.getElementById('adm-gemini-model').value,
       };
       saveState();
+      runCloudWrite(() => cloudSaveBackendConfig(state.backendConfig));
       showToast('บันทึกการตั้งค่าหลังบ้านเรียบร้อยแล้ว!');
       renderAll();
     });
@@ -2276,6 +2424,7 @@ function renderAdminPanel() {
         );
       });
       saveState();
+      runCloudWrite(() => cloudSaveBackendConfig(state.backendConfig));
       showToast('อัปเดตเกณฑ์คะแนนขยะเรียบร้อยแล้ว!');
       renderAll();
     });
@@ -2373,7 +2522,7 @@ function renderAdminPanel() {
         eco_goods: 'from-amber-500 to-orange-600',
         donation: 'from-emerald-600 to-green-700',
       };
-      state.rewards.unshift({
+      const createdReward = {
         id: `rew-${Date.now()}`,
         titleTh: document.getElementById('new-rew-title').value.trim(),
         partnerTh: document.getElementById('new-rew-partner').value.trim(),
@@ -2386,8 +2535,10 @@ function renderAdminPanel() {
         badgeTh: document.getElementById('new-rew-badge').value.trim() || undefined,
         accentGradient: gradByCat[cat] || 'from-emerald-500 to-teal-600',
         icon: iconByCat[cat] || 'gift',
-      });
+      };
+      state.rewards.unshift(createdReward);
       saveState();
+      runCloudWrite(() => cloudUpsertReward(createdReward));
       showToast('เพิ่มของรางวัลใหม่เข้าสู่หน้าร้านเรียบร้อยแล้ว!');
       renderAll();
     });
@@ -2398,6 +2549,7 @@ function renderAdminPanel() {
         if (r) {
           r.pointsCost = Math.max(1, Number(inp.value) || 1);
           saveState();
+          runCloudWrite(() => cloudUpsertReward(r));
           renderRewards();
           showToast(`อัปเดตแต้มของ "${r.titleTh}" แล้ว`);
         }
@@ -2410,6 +2562,7 @@ function renderAdminPanel() {
         if (r) {
           r.stock = Math.max(0, Number(inp.value) || 0);
           saveState();
+          runCloudWrite(() => cloudUpsertReward(r));
           renderRewards();
           showToast(`อัปเดตสต็อกของ "${r.titleTh}" แล้ว`);
         }
@@ -2418,8 +2571,10 @@ function renderAdminPanel() {
 
     subContent.querySelectorAll('.adm-del-rew').forEach((btn) => {
       btn.addEventListener('click', () => {
-        state.rewards = state.rewards.filter((x) => x.id !== btn.dataset.delRew);
+        const delId = btn.dataset.delRew;
+        state.rewards = state.rewards.filter((x) => x.id !== delId);
         saveState();
+        runCloudWrite(() => cloudDeleteReward(delId));
         showToast('ลบของรางวัลเรียบร้อยแล้ว');
         renderAll();
       });
@@ -2476,6 +2631,10 @@ function renderAdminPanel() {
         }
         state.submissions = state.submissions.filter((s) => s.id !== sub.id);
         saveState();
+        runCloudWrite(async () => {
+          await cloudDeleteSubmission(sub.id);
+          if (owner) await cloudUpsertUser(owner);
+        });
         showToast(`ลบรายการและหักคืน ${sub.evaluation.totalPoints} แต้มเรียบร้อยแล้ว`);
         renderAll();
       });
@@ -2558,6 +2717,7 @@ function renderAdminPanel() {
         target.pointsBalance = Math.max(0, target.pointsBalance + delta);
         if (delta > 0) target.lifetimePoints += delta;
         saveState();
+        runCloudWrite(() => cloudUpsertUser(target));
         showToast(`ปรับแต้มของ ${target.name} (${delta > 0 ? `+${delta}` : delta}) แล้ว`);
         renderAll();
       });
@@ -2569,6 +2729,7 @@ function renderAdminPanel() {
         if (!target) return;
         target.role = target.role === 'admin' ? 'user' : 'admin';
         saveState();
+        runCloudWrite(() => cloudUpsertUser(target));
         showToast(`เปลี่ยนสิทธิ์ของ ${target.name} เป็น ${target.role.toUpperCase()} แล้ว`);
         renderAll();
       });
@@ -2606,6 +2767,135 @@ function renderAdminPanel() {
       resetScanner();
       showToast('รีเซ็ตระบบกลับเป็นค่าเริ่มต้นแล้ว');
       renderAll();
+    });
+  }
+
+  // --- SUBTAB 6: SUPABASE CLOUD DATABASE ---
+  else if (adminSubTab === 'cloud') {
+    const creds = getSavedSupabaseCreds();
+    const configSnippet = `export const SUPABASE_CONFIG = {\n  url: '${creds.url || 'https://YOUR-PROJECT.supabase.co'}',\n  anonKey: '${creds.anonKey || 'YOUR-ANON-PUBLIC-KEY'}',\n};`;
+
+    subContent.innerHTML = `
+      <div class="grid grid-cols-1 gap-6 lg:grid-cols-12">
+        <div class="space-y-4 rounded-3xl border border-slate-200 bg-white p-6 shadow-xs lg:col-span-7">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 class="text-base font-extrabold text-slate-900">เชื่อมต่อฐานข้อมูลคลาวด์ Supabase (ฟรี)</h2>
+              <p class="text-xs text-slate-500">เก็บข้อมูลสมาชิก คะแนน รูปขยะ คูปอง และตั้งค่าหลังบ้านรวมศูนย์ ซิงก์ข้ามทุกเครื่องและมือถือ</p>
+            </div>
+            <span class="rounded-full px-3 py-1 text-xs font-extrabold ${
+              cloudStatus.connected
+                ? 'bg-emerald-100 text-emerald-700'
+                : 'bg-amber-100 text-amber-800'
+            }">
+              ${cloudStatus.connected ? '✅ เชื่อมต่อ Cloud แล้ว' : '💾 โหมด Local (ยังไม่เชื่อม)'}
+            </span>
+          </div>
+
+          ${
+            cloudStatus.error
+              ? `<div class="rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs font-semibold text-rose-700">⚠️ ${escapeHtml(cloudStatus.error)}</div>`
+              : ''
+          }
+
+          ${
+            cloudStatus.lastSyncedAt
+              ? `<p class="text-[11px] font-semibold text-emerald-700">ซิงก์ล่าสุดเมื่อ: ${new Date(cloudStatus.lastSyncedAt).toLocaleString('th-TH')} (แหล่งตั้งค่า: ${
+                  creds.source === 'config_file' ? 'ไฟล์ supabase-config.js (ทุกคนเชื่อมอัตโนมัติ)' : 'เบราว์เซอร์แอดมินเครื่องนี้'
+                })</p>`
+              : ''
+          }
+
+          <form id="admin-cloud-form" class="space-y-3.5">
+            <div>
+              <label class="text-xs font-bold text-slate-700">Supabase Project URL</label>
+              <input id="adm-sb-url" type="url" value="${escapeHtml(creds.url)}" placeholder="https://xxxxxxxxxxxx.supabase.co" class="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2.5 font-mono text-xs focus:border-violet-500 focus:outline-none" />
+            </div>
+            <div>
+              <label class="text-xs font-bold text-slate-700">Supabase Anon Public Key</label>
+              <input id="adm-sb-key" type="password" value="${escapeHtml(creds.anonKey)}" placeholder="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..." class="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2.5 font-mono text-xs focus:border-violet-500 focus:outline-none" />
+            </div>
+
+            <div class="flex flex-wrap gap-2 pt-1">
+              <button type="submit" class="inline-flex items-center gap-1.5 rounded-xl bg-violet-600 px-4 py-2.5 text-xs font-extrabold text-white hover:bg-violet-700">
+                <i data-lucide="plug" class="h-4 w-4"></i>
+                <span>บันทึกและทดสอบเชื่อมต่อ</span>
+              </button>
+              <button type="button" id="btn-cloud-pull" class="inline-flex items-center gap-1.5 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-xs font-bold text-emerald-700 hover:bg-emerald-100">
+                <i data-lucide="refresh-cw" class="h-4 w-4"></i>
+                <span>ดึงข้อมูลล่าสุดจากคลาวด์</span>
+              </button>
+              <button type="button" id="btn-cloud-push" class="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-xs font-bold text-slate-700 hover:bg-slate-50">
+                <i data-lucide="upload-cloud" class="h-4 w-4"></i>
+                <span>อัปโหลดข้อมูลเครื่องนี้ขึ้นคลาวด์</span>
+              </button>
+            </div>
+          </form>
+        </div>
+
+        <div class="space-y-4 rounded-3xl border border-slate-200 bg-white p-6 shadow-xs lg:col-span-5">
+          <h3 class="text-sm font-extrabold text-slate-900">วิธีเปิดให้ทุกคนบน GitHub Pages เชื่อมคลาวด์อัตโนมัติ</h3>
+          <ol class="list-decimal space-y-2 pl-4 text-xs leading-relaxed text-slate-600">
+            <li>สร้างโปรเจกต์ฟรีที่ <a href="https://supabase.com" target="_blank" rel="noreferrer" class="font-bold text-emerald-700 underline">supabase.com</a></li>
+            <li>เปิดเมนู <strong>SQL Editor</strong> แล้วนำโค้ดจากไฟล์ <code class="rounded bg-slate-100 px-1 py-0.5 font-mono">supabase-schema.sql</code> ไปวางแล้วกด <strong>Run</strong></li>
+            <li>ไปที่ <strong>Project Settings → API</strong> คัดลอก <strong>Project URL</strong> และ <strong>anon public key</strong> มาทดสอบด้านซ้าย</li>
+            <li>นำโค้ดด้านล่างไปแก้ในไฟล์ <code class="rounded bg-slate-100 px-1 py-0.5 font-mono">supabase-config.js</code> บน GitHub เพื่อให้มือถือ/คอมทุกเครื่องซิงก์ฐานข้อมูลเดียวกัน!</li>
+          </ol>
+
+          <div class="space-y-2 rounded-2xl bg-slate-900 p-3.5 text-[11px] text-emerald-300">
+            <div class="flex items-center justify-between text-slate-400">
+              <span class="font-mono font-bold">supabase-config.js</span>
+              <button type="button" id="btn-copy-sb-config" class="rounded-lg bg-white/10 px-2.5 py-1 text-[10px] font-bold text-white hover:bg-white/20">คัดลอกโค้ด</button>
+            </div>
+            <pre class="overflow-x-auto whitespace-pre-wrap break-all font-mono text-[10px] leading-relaxed">${escapeHtml(configSnippet)}</pre>
+          </div>
+        </div>
+      </div>
+    `;
+
+    document.getElementById('admin-cloud-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const url = document.getElementById('adm-sb-url').value.trim();
+      const key = document.getElementById('adm-sb-key').value.trim();
+      saveLocalSupabaseCreds(url, key);
+      if (!url || !key) {
+        cloudStatus.connected = false;
+        cloudStatus.error = null;
+        showToast('ยกเลิกการเชื่อมต่อคลาวด์แล้ว (กลับสู่ Local Mode)');
+        renderAll();
+        return;
+      }
+      await syncFromCloud(false);
+    });
+
+    document.getElementById('btn-cloud-pull').addEventListener('click', () => {
+      void syncFromCloud(false);
+    });
+
+    document.getElementById('btn-cloud-push').addEventListener('click', async () => {
+      try {
+        await ensureSeededPasswordHashes();
+        await pushEntireLocalStateToCloud(state);
+        cloudStatus.connected = true;
+        cloudStatus.lastSyncedAt = new Date().toISOString();
+        cloudStatus.error = null;
+        showToast('อัปโหลดข้อมูลทั้งหมดขึ้น Supabase Cloud เรียบร้อยแล้ว!');
+        renderAll();
+      } catch (err) {
+        showToast(`⚠️ ${err?.message || 'อัปโหลดไม่สำเร็จ'}`);
+      }
+    });
+
+    document.getElementById('btn-copy-sb-config').addEventListener('click', async () => {
+      const liveUrl = document.getElementById('adm-sb-url').value.trim() || 'https://YOUR-PROJECT.supabase.co';
+      const liveKey = document.getElementById('adm-sb-key').value.trim() || 'YOUR-ANON-PUBLIC-KEY';
+      const snippet = `export const SUPABASE_CONFIG = {\n  url: '${liveUrl}',\n  anonKey: '${liveKey}',\n};\n`;
+      try {
+        await navigator.clipboard.writeText(snippet);
+        showToast('คัดลอกโค้ด supabase-config.js แล้ว!');
+      } catch {
+        // ignore
+      }
     });
   }
 
@@ -2657,6 +2947,19 @@ function bindEvents() {
     document.getElementById('login-password').value = 'user1234';
   });
 
+  // Cloud Status Button
+  document.getElementById('btn-cloud-status')?.addEventListener('click', () => {
+    if (isAdmin()) {
+      activeTab = 'admin';
+      adminSubTab = 'cloud';
+      renderAll();
+    } else if (cloudStatus.connected) {
+      void syncFromCloud(false);
+    } else {
+      openAuthModal('login', 'ล็อกอินด้วยบัญชี Admin เพื่อเชื่อมต่อฐานข้อมูลคลาวด์ Supabase');
+    }
+  });
+
   // Profile Events
   document.getElementById('btn-open-profile').addEventListener('click', openProfileModal);
   document.getElementById('btn-close-profile').addEventListener('click', closeProfileModal);
@@ -2668,6 +2971,7 @@ function bindEvents() {
     user.name = document.getElementById('profile-edit-name').value.trim() || user.name;
     user.avatarEmoji = profileDraftAvatar;
     saveState();
+    runCloudWrite(() => cloudUpsertUser(user));
     closeProfileModal();
     showToast('บันทึกโปรไฟล์เรียบร้อยแล้ว');
     renderAll();
@@ -2719,6 +3023,18 @@ function bindEvents() {
   });
 }
 
-bindEvents();
-void ensureSeededPasswordHashes();
-renderAll();
+async function initApp() {
+  bindEvents();
+  await ensureSeededPasswordHashes();
+  renderAll();
+  await syncFromCloud(true);
+
+  // ซิงก์ข้อมูลล่าสุดอัตโนมัติทุก 25 วินาทีเมื่อเชื่อมต่อ Supabase Cloud
+  window.setInterval(() => {
+    if (cloudStatus.connected && !document.hidden) {
+      void syncFromCloud(true);
+    }
+  }, 25000);
+}
+
+void initApp();

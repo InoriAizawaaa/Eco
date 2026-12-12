@@ -80,6 +80,17 @@
 
         <!-- Right Status & Auth Controls -->
         <div class="flex items-center gap-2">
+          <!-- Cloud DB Status Pill -->
+          <button
+            type="button"
+            id="btn-cloud-status"
+            title="สถานะฐานข้อมูลคลาวด์ Supabase"
+            class="hidden items-center gap-1.5 rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-[11px] font-bold text-slate-600 transition hover:bg-slate-100 md:flex"
+          >
+            <i data-lucide="database" class="h-3.5 w-3.5"></i>
+            <span id="cloud-status-text">Local Mode</span>
+          </button>
+
           <!-- Points Pill (Visible when logged in) -->
           <button
             type="button"
