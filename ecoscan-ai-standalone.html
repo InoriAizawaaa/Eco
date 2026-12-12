@@ -681,45 +681,46 @@ const SUPABASE_CONFIG = {
 
 
 /**
- * EcoScan AI — Cloud Database Adapter (Supabase + LocalStorage fallback)
- * รองรับการทำงานบน GitHub Pages โดยตรงผ่าน @supabase/supabase-js ESM CDN
+ * EcoScan AI — Direct Supabase PostgREST Client (Zero external CDN dependencies!)
+ * เชื่อมต่อ Supabase โดยตรงด้วย native fetch() ทำงานเร็ว เสถียร และรองรับทั้ง sb_publishable_ และ anon key
  */
 
-const LOCAL_CLOUD_CREDS_KEY = 'ecoscan_supabase_creds_v1';
-
-let supabaseClient = null;
-let activeCreds = null;
-let createClientFn = null;
+const LOCAL_CLOUD_CREDS_KEY = 'ecoscan_supabase_creds_v2';
 
 function getSavedSupabaseCreds() {
-  // 1. ใช้ค่าจากไฟล์ supabase-config.js ก่อน (เพื่อให้ผู้ใช้ทุกคนบน GitHub Pages ต่อคลาวด์อัตโนมัติ)
-  const fileUrl = (SUPABASE_CONFIG?.url || '').trim();
+  // 1. ถ้าแอดมินกรอกคีย์ใหม่ในหน้าหลังบ้าน ให้ลองใช้ค่านั้นก่อน
+  try {
+    const raw = localStorage.getItem(LOCAL_CLOUD_CREDS_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (parsed?.url && parsed?.anonKey) {
+        return {
+          url: String(parsed.url).trim().replace(/\/+$/, ''),
+          anonKey: String(parsed.anonKey).trim(),
+          source: 'local_admin',
+        };
+      }
+    }
+  } catch {
+    // ignore
+  }
+
+  // 2. ใช้ค่าจากไฟล์ supabase-config.js (ค่ามาตรฐานสำหรับทุกเครื่องที่เข้าเว็บ GitHub Pages)
+  const fileUrl = (SUPABASE_CONFIG?.url || '').trim().replace(/\/+$/, '');
   const fileKey = (SUPABASE_CONFIG?.anonKey || '').trim();
   if (fileUrl && fileKey) {
     return { url: fileUrl, anonKey: fileKey, source: 'config_file' };
   }
 
-  // 2. Fallback: ค่าที่แอดมินกรอกทดสอบไว้ในหน้าหลังบ้านของเบราว์เซอร์นี้
-  try {
-    const raw = localStorage.getItem(LOCAL_CLOUD_CREDS_KEY);
-    if (!raw) return { url: '', anonKey: '', source: 'none' };
-    const parsed = JSON.parse(raw);
-    if (parsed?.url && parsed?.anonKey) {
-      return {
-        url: String(parsed.url).trim(),
-        anonKey: String(parsed.anonKey).trim(),
-        source: 'local_admin',
-      };
-    }
-  } catch {
-    // ignore
-  }
   return { url: '', anonKey: '', source: 'none' };
 }
 
 function saveLocalSupabaseCreds(url, anonKey) {
-  const cleanUrl = (url || '').trim();
+  const cleanUrl = (url || '').trim().replace(/\/+$/, '');
   const cleanKey = (anonKey || '').trim();
+  // ล้างคีย์เก่าเวอร์ชัน v1 ที่อาจมี URL พิมพ์ผิดค้างอยู่
+  localStorage.removeItem('ecoscan_supabase_creds_v1');
+
   if (!cleanUrl || !cleanKey) {
     localStorage.removeItem(LOCAL_CLOUD_CREDS_KEY);
   } else {
@@ -728,35 +729,67 @@ function saveLocalSupabaseCreds(url, anonKey) {
       JSON.stringify({ url: cleanUrl, anonKey: cleanKey }),
     );
   }
-  supabaseClient = null;
-  activeCreds = null;
 }
 
-async function getSupabaseClient() {
+async function sbRequest(pathWithQuery, { method = 'GET', body = null, prefer = '' } = {}) {
   const creds = getSavedSupabaseCreds();
-  if (!creds.url || !creds.anonKey) return null;
-
-  if (
-    supabaseClient &&
-    activeCreds &&
-    activeCreds.url === creds.url &&
-    activeCreds.anonKey === creds.anonKey
-  ) {
-    return supabaseClient;
+  if (!creds.url || !creds.anonKey) {
+    throw new Error('ยังไม่ได้ตั้งค่า Supabase URL และ Publishable Key');
   }
 
-  if (!createClientFn) {
-    const mod = await import(
-      /* @vite-ignore */ 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm'
+  const headers = {
+    apikey: creds.anonKey,
+    Accept: 'application/json',
+  };
+
+  // ส่ง Authorization เฉพาะเมื่อเป็น legacy JWT anon key (ขึ้นต้นด้วย eyJ)
+  // ส่วน sb_publishable_ ใช้ header apikey โดยตรงตามมาตรฐานใหม่ของ Supabase
+  if (creds.anonKey.startsWith('eyJ')) {
+    headers.Authorization = `Bearer ${creds.anonKey}`;
+  }
+  if (body !== null) {
+    headers['Content-Type'] = 'application/json';
+  }
+  if (prefer) {
+    headers.Prefer = prefer;
+  }
+
+  let res;
+  try {
+    res = await fetch(`${creds.url}/rest/v1/${pathWithQuery}`, {
+      method,
+      headers,
+      body: body !== null ? JSON.stringify(body) : undefined,
+      cache: 'no-store',
+    });
+  } catch (networkErr) {
+    throw new Error(
+      `ไม่สามารถติดต่อไปยัง ${creds.url} ได้ (${networkErr?.message || 'Failed to fetch'}) กรุณาตรวจ URL หรืออินเทอร์เน็ต`,
     );
-    createClientFn = mod.createClient;
   }
 
-  supabaseClient = createClientFn(creds.url, creds.anonKey, {
-    auth: { persistSession: false, autoRefreshToken: false },
-  });
-  activeCreds = creds;
-  return supabaseClient;
+  const text = await res.text();
+  let json = null;
+  if (text) {
+    try {
+      json = JSON.parse(text);
+    } catch {
+      json = null;
+    }
+  }
+
+  if (!res.ok) {
+    const code = json?.code || res.status;
+    const msg = json?.message || text || `HTTP ${res.status}`;
+    if (String(code) === '42501' || msg.includes('permission denied')) {
+      throw new Error(
+        'ยังไม่ได้เปิดสิทธิ์ GRANT ให้ตารางใน Supabase กรุณารันคำสั่ง GRANT ใน SQL Editor (ดูในไฟล์ supabase-schema.sql)',
+      );
+    }
+    throw new Error(`Supabase error (${code}): ${msg}`);
+  }
+
+  return json;
 }
 
 // ==================== MAPPERS (snake_case <-> camelCase) ====================
@@ -876,49 +909,52 @@ function rowToVoucher(r) {
 
 // ==================== HIGH-LEVEL CLOUD OPERATIONS ====================
 
-/** โหลดข้อมูลทั้งหมดจาก Supabase (และ seed ข้อมูลเริ่มต้นให้อัตโนมัติถ้าตารางยังว่าง) */
 async function pullFullStateFromCloud(seedDefaults) {
-  const client = await getSupabaseClient();
-  if (!client) return { connected: false };
+  const creds = getSavedSupabaseCreds();
+  if (!creds.url || !creds.anonKey) return { connected: false };
 
-  const [usersRes, rewardsRes, subsRes, vouchersRes, settingsRes] = await Promise.all([
-    client.from('eco_users').select('*').order('created_at', { ascending: true }),
-    client.from('eco_rewards').select('*').order('created_at', { ascending: false }),
-    client.from('eco_submissions').select('*').order('created_at', { ascending: false }).limit(120),
-    client.from('eco_vouchers').select('*').order('redeemed_at', { ascending: false }).limit(120),
-    client.from('eco_settings').select('*').eq('id', 'global').maybeSingle(),
+  const [usersData, rewardsData, subsData, vouchersData, settingsData] = await Promise.all([
+    sbRequest('eco_users?select=*&order=created_at.asc'),
+    sbRequest('eco_rewards?select=*&order=created_at.desc'),
+    sbRequest('eco_submissions?select=*&order=created_at.desc&limit=120'),
+    sbRequest('eco_vouchers?select=*&order=redeemed_at.desc&limit=120'),
+    sbRequest('eco_settings?select=*&id=eq.global'),
   ]);
 
-  const firstError =
-    usersRes.error || rewardsRes.error || subsRes.error || vouchersRes.error || settingsRes.error;
-  if (firstError) {
-    throw new Error(
-      `เชื่อมต่อ Supabase ไม่สำเร็จ: ${firstError.message} (ตรวจสอบว่ารันไฟล์ supabase-schema.sql แล้ว)`,
-    );
-  }
+  let users = Array.isArray(usersData) ? usersData.map(rowToUser) : [];
+  let rewards = Array.isArray(rewardsData) ? rewardsData.map(rowToReward) : [];
+  const submissions = Array.isArray(subsData) ? subsData.map(rowToSubmission) : [];
+  const vouchers = Array.isArray(vouchersData) ? vouchersData.map(rowToVoucher) : [];
+  let backendConfig = Array.isArray(settingsData) && settingsData[0] ? settingsData[0].config : null;
 
-  let users = (usersRes.data || []).map(rowToUser);
-  let rewards = (rewardsRes.data || []).map(rowToReward);
-  const submissions = (subsRes.data || []).map(rowToSubmission);
-  const vouchers = (vouchersRes.data || []).map(rowToVoucher);
-  let backendConfig = settingsRes.data?.config || null;
-
-  // Seed default Admin/User, Rewards, and Settings on first-ever empty database
+  // Seed default Admin/User, Rewards, and Settings when tables are brand new
   if (users.length === 0 && seedDefaults?.users?.length) {
-    const { error } = await client.from('eco_users').upsert(seedDefaults.users.map(userToRow));
-    if (!error) users = seedDefaults.users;
+    await sbRequest('eco_users', {
+      method: 'POST',
+      body: seedDefaults.users.map(userToRow),
+      prefer: 'resolution=merge-duplicates,return=minimal',
+    });
+    users = seedDefaults.users;
   }
   if (rewards.length === 0 && seedDefaults?.rewards?.length) {
-    const { error } = await client.from('eco_rewards').upsert(seedDefaults.rewards.map(rewardToRow));
-    if (!error) rewards = seedDefaults.rewards;
+    await sbRequest('eco_rewards', {
+      method: 'POST',
+      body: seedDefaults.rewards.map(rewardToRow),
+      prefer: 'resolution=merge-duplicates,return=minimal',
+    });
+    rewards = seedDefaults.rewards;
   }
   if (!backendConfig && seedDefaults?.backendConfig) {
-    const { error } = await client.from('eco_settings').upsert({
-      id: 'global',
-      config: seedDefaults.backendConfig,
-      updated_at: new Date().toISOString(),
+    await sbRequest('eco_settings', {
+      method: 'POST',
+      body: {
+        id: 'global',
+        config: seedDefaults.backendConfig,
+        updated_at: new Date().toISOString(),
+      },
+      prefer: 'resolution=merge-duplicates,return=minimal',
     });
-    if (!error) backendConfig = seedDefaults.backendConfig;
+    backendConfig = seedDefaults.backendConfig;
   }
 
   return {
@@ -932,80 +968,91 @@ async function pullFullStateFromCloud(seedDefaults) {
 }
 
 async function cloudUpsertUser(user) {
-  const client = await getSupabaseClient();
-  if (!client) return;
-  const { error } = await client.from('eco_users').upsert(userToRow(user));
-  if (error) throw new Error(error.message);
+  await sbRequest('eco_users', {
+    method: 'POST',
+    body: userToRow(user),
+    prefer: 'resolution=merge-duplicates,return=minimal',
+  });
 }
 
 async function cloudInsertSubmission(sub) {
-  const client = await getSupabaseClient();
-  if (!client) return;
-  const { error } = await client.from('eco_submissions').insert(submissionToRow(sub));
-  if (error) throw new Error(error.message);
+  await sbRequest('eco_submissions', {
+    method: 'POST',
+    body: submissionToRow(sub),
+    prefer: 'return=minimal',
+  });
 }
 
 async function cloudDeleteSubmission(subId) {
-  const client = await getSupabaseClient();
-  if (!client) return;
-  const { error } = await client.from('eco_submissions').delete().eq('id', subId);
-  if (error) throw new Error(error.message);
+  await sbRequest(`eco_submissions?id=eq.${encodeURIComponent(subId)}`, {
+    method: 'DELETE',
+    prefer: 'return=minimal',
+  });
 }
 
 async function cloudUpsertReward(reward) {
-  const client = await getSupabaseClient();
-  if (!client) return;
-  const { error } = await client.from('eco_rewards').upsert(rewardToRow(reward));
-  if (error) throw new Error(error.message);
+  await sbRequest('eco_rewards', {
+    method: 'POST',
+    body: rewardToRow(reward),
+    prefer: 'resolution=merge-duplicates,return=minimal',
+  });
 }
 
 async function cloudDeleteReward(rewardId) {
-  const client = await getSupabaseClient();
-  if (!client) return;
-  const { error } = await client.from('eco_rewards').delete().eq('id', rewardId);
-  if (error) throw new Error(error.message);
+  await sbRequest(`eco_rewards?id=eq.${encodeURIComponent(rewardId)}`, {
+    method: 'DELETE',
+    prefer: 'return=minimal',
+  });
 }
 
 async function cloudUpsertVoucher(voucher) {
-  const client = await getSupabaseClient();
-  if (!client) return;
-  const { error } = await client.from('eco_vouchers').upsert(voucherToRow(voucher));
-  if (error) throw new Error(error.message);
+  await sbRequest('eco_vouchers', {
+    method: 'POST',
+    body: voucherToRow(voucher),
+    prefer: 'resolution=merge-duplicates,return=minimal',
+  });
 }
 
 async function cloudSaveBackendConfig(config) {
-  const client = await getSupabaseClient();
-  if (!client) return;
-  const { error } = await client.from('eco_settings').upsert({
-    id: 'global',
-    config,
-    updated_at: new Date().toISOString(),
+  await sbRequest('eco_settings', {
+    method: 'POST',
+    body: {
+      id: 'global',
+      config,
+      updated_at: new Date().toISOString(),
+    },
+    prefer: 'resolution=merge-duplicates,return=minimal',
   });
-  if (error) throw new Error(error.message);
 }
 
-/** ดันข้อมูลทั้งหมดในเครื่องขึ้น Supabase (ใช้ตอนเชื่อมครั้งแรก) */
 async function pushEntireLocalStateToCloud(stateObj) {
-  const client = await getSupabaseClient();
-  if (!client) throw new Error('ยังไม่ได้ตั้งค่า Supabase URL และ Anon Key');
-
   if (stateObj.users?.length) {
-    const { error } = await client.from('eco_users').upsert(stateObj.users.map(userToRow));
-    if (error) throw new Error(`บันทึก users ไม่สำเร็จ: ${error.message}`);
+    await sbRequest('eco_users', {
+      method: 'POST',
+      body: stateObj.users.map(userToRow),
+      prefer: 'resolution=merge-duplicates,return=minimal',
+    });
   }
   if (stateObj.rewards?.length) {
-    const { error } = await client.from('eco_rewards').upsert(stateObj.rewards.map(rewardToRow));
-    if (error) throw new Error(`บันทึก rewards ไม่สำเร็จ: ${error.message}`);
+    await sbRequest('eco_rewards', {
+      method: 'POST',
+      body: stateObj.rewards.map(rewardToRow),
+      prefer: 'resolution=merge-duplicates,return=minimal',
+    });
   }
   if (stateObj.submissions?.length) {
-    const { error } = await client
-      .from('eco_submissions')
-      .upsert(stateObj.submissions.map(submissionToRow));
-    if (error) throw new Error(`บันทึก submissions ไม่สำเร็จ: ${error.message}`);
+    await sbRequest('eco_submissions', {
+      method: 'POST',
+      body: stateObj.submissions.map(submissionToRow),
+      prefer: 'resolution=merge-duplicates,return=minimal',
+    });
   }
   if (stateObj.vouchers?.length) {
-    const { error } = await client.from('eco_vouchers').upsert(stateObj.vouchers.map(voucherToRow));
-    if (error) throw new Error(`บันทึก vouchers ไม่สำเร็จ: ${error.message}`);
+    await sbRequest('eco_vouchers', {
+      method: 'POST',
+      body: stateObj.vouchers.map(voucherToRow),
+      prefer: 'resolution=merge-duplicates,return=minimal',
+    });
   }
   if (stateObj.backendConfig) {
     await cloudSaveBackendConfig(stateObj.backendConfig);

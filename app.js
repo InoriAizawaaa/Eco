@@ -15,7 +15,7 @@ import {
   pullFullStateFromCloud,
   pushEntireLocalStateToCloud,
   saveLocalSupabaseCreds,
-} from './db.js';
+} from './db.js?v=4';
 
 const STORAGE_KEY = 'ecoscan_ai_html_v3';
 
